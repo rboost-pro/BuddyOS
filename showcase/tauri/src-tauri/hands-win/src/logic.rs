@@ -788,6 +788,7 @@ pub fn self_test() -> Vec<(&'static str, bool)> {
         ("an emoji's two halves go down together, then up", unicode_strokes('\u{1F600}') == vec![(0xD83D, false), (0xDE00, false), (0xD83D, true), (0xDE00, true)]),
         ("no typing in such an app without a click first", !may_type(false, Some(CT_WINDOW), false)),
         ("no typing on a web page outside a field, even after a click", !may_type(false, Some(CT_DOCUMENT), true)),
+        ("an editable Document (Notepad RichEditD2DPT) is a text area", role_word(CT_DOCUMENT, true, false) == Some("text area") && role_word(CT_DOCUMENT, false, false).is_none()),
         ("typing in a real text field", may_type(true, Some(CT_EDIT), false)),
         ("a word inside a file name isn't a word match", match_score("mtlsvideop:speed.mp4", "speed") == 2),
         ("so click_text won't click it", !click_match(MATCH_NAMES[match_score("mtlsvideop:speed.mp4", "speed")])),

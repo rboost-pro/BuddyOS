@@ -299,8 +299,10 @@ mod smoke {
             println!("{} {name}{}", if ok { "ok" } else { "FAIL" }, if ok || detail.is_empty() { String::new() } else { format!(" ({detail})") });
             bad += usize::from(!ok);
         };
-        let phrase = "Roamies smoke 4711 Grüße \u{1F600}";
-        let _ = Command::new("notepad.exe").spawn();
+        let phrase = "BuddyOS smoke 4711 Grüße \u{1F600}";
+        let doc_file = std::env::temp_dir().join(format!("buddyos-smoke-doc-{}.txt", std::process::id()));
+        let _ = std::fs::write(&doc_file, "");
+        let _ = Command::new("notepad.exe").arg(&doc_file).spawn();
         let is_notepad = |w: &Value| app_matches(w["app"].as_str().unwrap_or(""), "", "notepad") || w["title"].as_str().unwrap_or("").contains("Notepad");
         let Some(win) = wait_window(is_notepad) else {
             println!("FAIL windows lists Notepad ({})", hands(&["windows"]));
@@ -313,7 +315,7 @@ mod smoke {
         let loc = hands(&["locate", "app:Notepad"]);
         check("locate app:Notepad finds it", loc["window"]["id"].as_i64() == Some(id), loc.to_string());
 
-        let file = std::env::temp_dir().join(format!("roamies-smoke-{}.jpg", std::process::id()));
+        let file = std::env::temp_dir().join(format!("buddyos-smoke-{}.jpg", std::process::id()));
         let file_s = file.to_string_lossy().to_string();
         let cap = hands(&["capture", &file_s, &target, "1568"]);
         let size = std::fs::metadata(&file).map(|m| m.len()).unwrap_or(0);
@@ -323,8 +325,18 @@ mod smoke {
         check("its picture has the window's shape", (ratio(px, 0, 1) / ratio(b, 2, 3).max(0.01) - 1.0).abs() <= 0.02, format!("pixels {px}, bounds {b}"));
         let _ = std::fs::remove_file(&file);
 
-        let ui = hands(&["ui", &target]);
-        let field = ui["controls"].as_array().and_then(|c| c.iter().find(|c| ["text field", "text area"].contains(&c["role"].as_str().unwrap_or(""))).cloned());
+        // Win11 tabbed Notepad mounts its RichEditD2DPT Document asynchronously after opening a tab;
+        // allow up to 2s for the text field/area to appear without altering UIA behavior.
+        let mut ui = Value::Null;
+        let mut field = None;
+        for _ in 0..10 {
+            ui = hands(&["ui", &target]);
+            field = ui["controls"].as_array().and_then(|c| c.iter().find(|c| ["text field", "text area"].contains(&c["role"].as_str().unwrap_or(""))).cloned());
+            if field.is_some() {
+                break;
+            }
+            sleep(Duration::from_millis(200));
+        }
         check("ui finds the text box", field.is_some(), ui.to_string());
         if let Some(f) = field {
             let plan = json!({ "window": id, "steps": [{ "do": "fill", "id": f["id"], "text": phrase }] }).to_string();
@@ -343,8 +355,8 @@ mod smoke {
         }
 
         // A terminal is never typed in.
-        let mut term = Command::new("cmd.exe").args(["/k", "title RoamiesSmoke"]).spawn().ok();
-        match wait_window(|w| w["title"].as_str().unwrap_or("").contains("RoamiesSmoke")) {
+        let mut term = Command::new("cmd.exe").args(["/k", "title BuddyOSSmoke"]).spawn().ok();
+        match wait_window(|w| w["title"].as_str().unwrap_or("").contains("BuddyOSSmoke")) {
             Some(t) => {
                 let plan = json!({ "window": t["id"], "steps": [{ "do": "type", "text": "echo hi" }] }).to_string();
                 let r = hands(&["act", &plan]);
@@ -358,6 +370,7 @@ mod smoke {
         if let Some(pid) = notepad_pid(id) {
             kill(pid);
         }
+        let _ = std::fs::remove_file(&doc_file);
         std::process::exit(i32::from(bad > 0))
     }
 

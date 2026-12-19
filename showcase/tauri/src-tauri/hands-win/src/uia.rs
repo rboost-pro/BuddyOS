@@ -231,7 +231,7 @@ impl Tree {
         }
         for i in 0..nodes.len() {
             let n = &nodes[i];
-            let web_root = n.ct == CT_DOCUMENT && content[i];
+            let web_root = n.ct == CT_DOCUMENT && content[i] && !n.editable();
             let text_area = n.ct == CT_DOCUMENT && !web_root && (n.editable() || (n.text_pat && n.focusable));
             let web = n.parent.is_some_and(|p| nodes[p].web || nodes[p].web_root);
             let n = &mut nodes[i];

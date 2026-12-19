@@ -1,4 +1,2 @@
 @echo off
-setlocal
-"%~dp0buddyos-node.exe" "%~dp0sidecar\cli.mjs" %*
-exit /b %ERRORLEVEL%
+"%~dp0..\buddyos-node.exe" "%~dp0..\sidecar\cli.mjs" %*

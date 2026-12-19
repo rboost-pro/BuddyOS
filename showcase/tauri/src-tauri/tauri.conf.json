@@ -28,11 +28,12 @@
     ],
     "resources": {
       "../sidecar/dist/": "sidecar/",
-      "../sidecar/buddyos-installed.cmd": "buddyos.cmd"
+      "../sidecar/buddyos-installed.cmd": "bin/buddyos.cmd"
     },
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerHooks": "windows/nsis-hooks.nsh"
       }
     },
     "macOS": {

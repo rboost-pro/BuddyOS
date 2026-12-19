@@ -8,6 +8,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
+const compIdx = process.argv.indexOf('--component');
+const comp = compIdx >= 0 ? (process.argv[compIdx + 1] || '').toLowerCase() : null;
 const FIRST = [
   'reply.test.mjs',
   'store.test.mjs',
@@ -50,12 +52,13 @@ const FIRST = [
   'agenthome.test.mjs',
   'whatsnew.test.mjs',
 ];
-const all = readdirSync(dir).filter((f) => f.endsWith('.test.mjs'));
+const all = readdirSync(dir).filter((f) => f.endsWith('.test.mjs') && (!comp || f.toLowerCase().includes(comp)));
 const order = [...FIRST.filter((f) => all.includes(f)), ...all.filter((f) => !FIRST.includes(f)).sort()];
 for (const f of order) {
-  // Each file gets its own home folder, so no test ever reads or migrates the real ~/.gg or ~/Roamies.
-  const data = mkdtempSync(path.join(os.tmpdir(), 'roamies-test-'));
+  // Each file gets its own home folder, so no test ever reads or migrates real user data.
+  const data = mkdtempSync(path.join(os.tmpdir(), 'buddyos-test-'));
   const r = spawnSync(process.execPath, [path.join(dir, f)], { stdio: 'inherit', env: { ...process.env, HOME: data, USERPROFILE: data } });
   rmSync(data, { recursive: true, force: true });
   if (r.status !== 0) { console.error(`\n${f} failed`); process.exit(r.status ?? 1); }
 }
+console.log(`\nALL_TESTS_OK (${order.length} files)`);

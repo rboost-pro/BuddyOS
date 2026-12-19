@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { BUDDYOS_DIR, CONFIG_PATH, DATA_DIR, verifyDpapiSecretsFile } from './datadir.mjs';
 import { defaultPipePath, sendIpc } from './ipc.mjs';
 import { PERSONALITY_IDS, estimateTokens, getPersonality, personalityBlock } from './personalities.mjs';
+import { isReady as isVoiceModelReady, modelDir as voiceModelDir } from './voicemodel.mjs';
 import { BLOCK, checkRead } from './safety.mjs';
 import { createWorkspaceManager } from './workspaces.mjs';
 
@@ -164,12 +165,12 @@ export async function runDoctor({
     }
     results.push(item({ category: 'voice', component: 'Voice Engine / ORT', test: 'buddyos-voice --ort <bundled> --test-ort', status: ortOk ? 'PASS' : 'FAIL', severity: 'high', evidence: ortEv }));
 
-    const modelDir = path.join(dataDir, 'models');
-    const hasModel = existsSync(modelDir) && readdirSync(modelDir, { recursive: true }).some((f) => String(f).endsWith('encoder-model.int8.onnx'));
+    const mDir = voiceModelDir();
+    const hasModel = isVoiceModelReady(mDir);
     results.push(item({
       category: 'voice', component: 'Parakeet Speech Model', test: 'Local ONNX model files present',
       status: hasModel ? 'PASS' : 'WARNING', severity: 'medium',
-      evidence: hasModel ? modelDir : 'Parakeet model not downloaded yet (optional until voice enabled)',
+      evidence: hasModel ? mDir : 'Parakeet model not downloaded yet (optional until voice enabled)',
     }));
   }
 

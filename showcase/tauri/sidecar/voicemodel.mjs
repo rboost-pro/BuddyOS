@@ -22,8 +22,13 @@ export const totalBytes = (model = MODEL) => model.files.reduce((n, f) => n + f.
 export const sizeLabel = (model = MODEL) => `${Math.round(totalBytes(model) / 1e6)} MB`;
 
 export function modelDir(model = MODEL) {
-  const root = process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Roamies') : dataPaths().dir;
-  return path.join(root, 'models', model.id);
+  if (process.env.LOCALAPPDATA) {
+    const buddy = path.join(process.env.LOCALAPPDATA, 'BuddyOS', 'models', model.id);
+    const roamies = path.join(process.env.LOCALAPPDATA, 'Roamies', 'models', model.id);
+    if (existsSync(buddy) || !existsSync(roamies)) return buddy;
+    return roamies;
+  }
+  return path.join(dataPaths().dir, 'models', model.id);
 }
 
 const READY = 'ready.json';

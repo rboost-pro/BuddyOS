@@ -9,7 +9,8 @@ process.env.BUDDYOS_DATA_DIR = TMP;
 process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true }));
 
 const { runCli, EXIT, parseArgs } = await import('../cli.mjs');
-const { startIpcServer } = await import('../ipc.mjs');
+const { startIpcServer, sendIpc } = await import('../ipc.mjs');
+const net = await import('node:net');
 
 const dataDir = path.join(TMP, 'BuddyOS', 'Data');
 fs.mkdirSync(path.join(dataDir, 'logs'), { recursive: true });
@@ -60,6 +61,18 @@ try {
   assert.equal(live.data.mode, 'ipc');
   assert.equal(live.data.running, true);
   assert.equal(live.data.personality, 'friday');
+
+  // 7. Concurrent IPC requests (10x)
+  const many = await Promise.all(Array.from({ length: 10 }, () => sendIpc('status', {}, { pipePath })));
+  assert.ok(many.every((r) => r.connected && r.ok && r.data.running));
+
+  // 8. Oversized IPC payload rejected cleanly
+  const overResp = await new Promise((resolve) => {
+    const sock = net.createConnection(pipePath, () => sock.write('x'.repeat(300 * 1024)));
+    sock.once('data', (d) => { resolve(JSON.parse(d.toString('utf8').trim())); sock.destroy(); });
+  });
+  assert.equal(overResp.ok, false);
+  assert.equal(overResp.error, 'request too large');
 } finally {
   await srv.close();
 }

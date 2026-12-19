@@ -11,12 +11,20 @@ export function defaultPipePath(env = process.env) {
     : path.join(os.tmpdir(), `buddyos-ctl-${process.getuid?.() ?? 'user'}.sock`);
 }
 
+const MAX_LINE_BYTES = 256 * 1024;
+
 /** Starts a newline-delimited JSON IPC server. Returns { close(), pipePath }. */
 export function startIpcServer(handler, pipePath = defaultPipePath()) {
   const server = net.createServer((socket) => {
     let buf = '';
+    socket.on('error', () => {});
     socket.on('data', async (chunk) => {
       buf += chunk.toString('utf8');
+      if (buf.length > MAX_LINE_BYTES) {
+        socket.end(`${JSON.stringify({ id: null, ok: false, error: 'request too large' })}\n`);
+        buf = '';
+        return;
+      }
       for (;;) {
         const nl = buf.indexOf('\n');
         if (nl < 0) break;

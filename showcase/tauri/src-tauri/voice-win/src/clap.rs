@@ -249,4 +249,48 @@ mod tests {
         assert!(!d.feed(&thump(640)));
         assert!(!d.feed(&silence(50)));
     }
+
+    #[test]
+    fn claps_outside_interval_do_not_trigger() {
+        let mut d = ClapDetector::new(ClapConfig { enabled: true, ..Default::default() });
+        // Too far apart (900 ms > max_ms 700 ms)
+        assert!(!d.feed(&clap_burst(0.6)));
+        assert!(!d.feed(&silence(900)));
+        assert!(!d.feed(&[&clap_burst(0.6)[..], &silence(40)[..]].concat()));
+    }
+
+    #[test]
+    fn keyboard_typing_and_steady_noise_rejected() {
+        let mut d = ClapDetector::new(ClapConfig { enabled: true, ..Default::default() });
+        // Soft 10 ms key clicks below clap threshold
+        let key_click: Vec<f32> = (0..160).map(|i| 0.06 * if i % 2 == 0 { 1.0 } else { -1.0 }).collect();
+        for _ in 0..8 {
+            assert!(!d.feed(&key_click));
+            assert!(!d.feed(&silence(180)));
+        }
+        // Steady background fan noise
+        let noise: Vec<f32> = (0..4800).map(|i| 0.04 * ((i as f32 * 0.37).sin())).collect();
+        assert!(!d.feed(&noise));
+    }
+
+    #[test]
+    fn applause_burst_rejected_by_decay_gate() {
+        let mut d = ClapDetector::new(ClapConfig { enabled: true, ..Default::default() });
+        // Continuous 300 ms multi-person applause (never decays within 140 ms)
+        let applause: Vec<f32> = (0..(RATE as usize * 300) / 1000).map(|i| 0.45 * if i % 2 == 0 { 1.0 } else { -1.0 }).collect();
+        assert!(!d.feed(&applause));
+    }
+
+    #[test]
+    fn repeated_double_claps_after_cooldown_trigger() {
+        let mut d = ClapDetector::new(ClapConfig { enabled: true, ..Default::default() });
+        assert!(!d.feed(&clap_burst(0.6)));
+        assert!(!d.feed(&silence(220)));
+        assert!(d.feed(&[&clap_burst(0.6)[..], &silence(40)[..]].concat()));
+        // Wait past 1500 ms cooldown
+        assert!(!d.feed(&silence(1600)));
+        assert!(!d.feed(&clap_burst(0.6)));
+        assert!(!d.feed(&silence(220)));
+        assert!(d.feed(&[&clap_burst(0.6)[..], &silence(40)[..]].concat()));
+    }
 }

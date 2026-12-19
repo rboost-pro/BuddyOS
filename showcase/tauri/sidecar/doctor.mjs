@@ -28,10 +28,23 @@ function safeJson(file) {
 
 function binPath(name) {
   const triple = process.platform === 'win32' ? 'x86_64-pc-windows-msvc.exe' : '';
+  const exeDir = path.dirname(process.execPath);
+  const ext = process.platform === 'win32' ? '.exe' : '';
   const candidates = [
+    path.join(exeDir, `${name}${ext}`),
     path.join(TAURI_DIR, 'binaries', triple ? `${name}-${triple}` : name),
-    path.join(TAURI_DIR, 'target', 'release', process.platform === 'win32' ? `${name}.exe` : name),
-    path.join(TAURI_DIR, 'target', 'debug', process.platform === 'win32' ? `${name}.exe` : name),
+    path.join(TAURI_DIR, 'target', 'release', `${name}${ext}`),
+    path.join(TAURI_DIR, 'target', 'debug', `${name}${ext}`),
+  ];
+  return candidates.find((p) => existsSync(p)) ?? null;
+}
+
+function ortPath() {
+  const exeDir = path.dirname(process.execPath);
+  const dll = process.platform === 'win32' ? 'onnxruntime.dll' : 'libonnxruntime.so';
+  const candidates = [
+    path.join(exeDir, dll),
+    path.join(TAURI_DIR, 'onnxruntime', dll),
   ];
   return candidates.find((p) => existsSync(p)) ?? null;
 }
@@ -105,7 +118,8 @@ export async function runDoctor({
   if (want('cli')) {
     const nodeVer = process.versions.node;
     const major = Number(nodeVer.split('.')[0]);
-    const cmdOk = existsSync(path.join(HERE, 'cli.mjs')) && existsSync(path.join(HERE, 'buddyos.cmd'));
+    const cmdOk = existsSync(path.join(HERE, 'cli.mjs'))
+      && (existsSync(path.join(HERE, 'buddyos.cmd')) || existsSync(path.join(path.dirname(process.execPath), 'buddyos.cmd')));
     results.push(item({
       category: 'cli', component: 'BuddyOS CLI', test: 'cli.mjs, buddyos.cmd & Node >= 24',
       status: cmdOk && major >= 24 ? 'PASS' : 'FAIL', severity: 'high',
@@ -153,9 +167,9 @@ export async function runDoctor({
   // 5. Voice input
   if (want('voice')) {
     const vBin = binPath('buddyos-voice') || binPath('roamies-voice');
-    const ortDll = path.join(TAURI_DIR, 'onnxruntime', 'onnxruntime.dll');
+    const ortDll = ortPath();
     let ortOk = false, ortEv = 'buddyos-voice or onnxruntime.dll missing';
-    if (vBin && existsSync(ortDll)) {
+    if (vBin && ortDll) {
       try {
         const out = execFileSync(vBin, ['--ort', ortDll, '--test-ort'], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
         const j = JSON.parse(out.trim().split('\n').pop() || '{}');
@@ -265,7 +279,9 @@ export async function runDoctor({
 
   // 13. Installation & updates
   if (want('install')) {
-    const vcOk = process.platform !== 'win32' || existsSync(path.join(TAURI_DIR, 'vcruntime', 'vcruntime140.dll'));
+    const vcOk = process.platform !== 'win32'
+      || existsSync(path.join(path.dirname(process.execPath), 'vcruntime140.dll'))
+      || existsSync(path.join(TAURI_DIR, 'vcruntime', 'vcruntime140.dll'));
     results.push(item({
       category: 'install', component: 'Runtime Dependencies', test: 'VC++ runtime & ONNX Runtime bundled',
       status: vcOk ? 'PASS' : 'WARNING', severity: 'medium',

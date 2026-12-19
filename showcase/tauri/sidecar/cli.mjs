@@ -4,16 +4,18 @@
 // 1. Running-instance IPC (\\.\pipe\buddyos-ctl) when BuddyOS desktop is running.
 // 2. Genuine headless execution reusing BuddyOS core modules when desktop is closed.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { BUDDYOS_DIR, CONFIG_PATH, DATA_DIR } from './datadir.mjs';
 import { scrubConfig } from './diagnostics.mjs';
+import { runDoctor } from './doctor.mjs';
 import { defaultPipePath, sendIpc } from './ipc.mjs';
+import { createWorkspaceManager } from './workspaces.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PKG = JSON.parse(readFileSync(path.join(HERE, 'package.json'), 'utf8'));
+const PKG = JSON.parse(readFileSync(path.join(HERE, 'package.json'), 'utf8').replace(/^\uFEFF/, ''));
 export const VALID_PERSONALITIES = ['friday', 'jarvis', 'ultron'];
 
 export const EXIT = { OK: 0, FAIL: 1, USAGE: 2, BLOCKED: 3 };
@@ -72,12 +74,14 @@ function readSettings(configPath = CONFIG_PATH) {
 }
 
 function writeSettings(next, configPath = CONFIG_PATH) {
+  mkdirSync(path.dirname(configPath), { recursive: true });
   writeFileSync(configPath, JSON.stringify(next, null, 2), { mode: 0o600 });
 }
 
 function findDesktopExe() {
   const candidates = [
     process.env.BUDDYOS_EXE,
+    path.resolve(HERE, '..', 'buddyos.exe'),
     path.resolve(HERE, '..', 'src-tauri', 'target', 'release', 'buddyos.exe'),
     path.resolve(HERE, '..', 'src-tauri', 'target', 'debug', 'buddyos.exe'),
   ].filter(Boolean);
@@ -186,12 +190,7 @@ async function runHeadless(cmd, sub, rest, flags, ctx) {
   }
 
   if (cmd === 'workspace') {
-    const wsModPath = path.join(HERE, 'workspaces.mjs');
-    if (!existsSync(wsModPath)) {
-      return { code: EXIT.FAIL, error: 'Workspaces module not installed yet (Stage 4B).' };
-    }
-    const ws = await import(pathToFileURL(wsModPath).href);
-    const mgr = ws.createWorkspaceManager({ dataDir });
+    const mgr = createWorkspaceManager({ dataDir });
     if (!sub || sub === 'list') return { code: EXIT.OK, data: { active: mgr.activeSlug(), workspaces: mgr.list() } };
     if (sub === 'info') return { code: EXIT.OK, data: mgr.get(rest[0] || mgr.activeSlug()) };
     if (sub === 'switch') {
@@ -208,11 +207,6 @@ async function runHeadless(cmd, sub, rest, flags, ctx) {
   }
 
   if (cmd === 'doctor') {
-    const docModPath = path.join(HERE, 'doctor.mjs');
-    if (!existsSync(docModPath)) {
-      return { code: EXIT.FAIL, error: 'BuddyOS Doctor module not installed yet (Stage 7).' };
-    }
-    const { runDoctor } = await import(pathToFileURL(docModPath).href);
     const res = await runDoctor({
       fix: !!flags.fix,
       yes: !!flags.yes,
@@ -227,6 +221,9 @@ async function runHeadless(cmd, sub, rest, flags, ctx) {
 
   if (cmd === 'test') {
     const runScript = path.join(HERE, 'test', 'run.mjs');
+    if (!existsSync(runScript)) {
+      return { code: EXIT.BLOCKED, error: 'Test suite is only available in a source checkout (test/run.mjs not bundled).' };
+    }
     const args = flags.component ? [runScript, '--component', flags.component] : [runScript];
     const r = spawnSync(process.execPath, args, { stdio: flags.json ? 'pipe' : 'inherit', env: process.env });
     return {

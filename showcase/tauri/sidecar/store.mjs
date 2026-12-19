@@ -10,7 +10,9 @@ import path from 'node:path';
 // Everything lives in one visible Roamies folder in their home: agents' work, skills, and app data in DIR (Roamies/Data).
 export const roamiesRoot = () => roamiesDir();
 export const DIR = dataPaths().dir;
-const SESSIONS = path.join(DIR, 'sessions');
+let SESSIONS = path.join(DIR, 'sessions');
+export const setActiveSessionsDir = (dir) => { SESSIONS = dir; };
+export const getActiveSessionsDir = () => SESSIONS;
 const MEMORY = path.join(DIR, 'memory.json');
 const SESSION_FILE = /^\d{8}-\d{6}-[a-z0-9]{6}\.json$/;
 const KEEP_SESSIONS = 60;

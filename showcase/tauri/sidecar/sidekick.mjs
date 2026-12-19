@@ -28,7 +28,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import {
   addFact, applySynced, syncSnapshot, DIR as STORE_DIR, repeatLabel, startOfDay, applyFold, approxTokens, archiveFolded, clearFacts, clearFinished, compactTrigger, fitContext, flushWrites, forgetFact, isSummary, listItems, listFacts, nextDue, pickFacts, planFold,
-  touchFacts, forDisk, forProvider, loadLatestSession, newSession, openCommitments, pruneSessions, readJson, saveSession, takeDueReminders, updateCommitment, writeJson,
+  setActiveSessionsDir, touchFacts, forDisk, forProvider, loadLatestSession, newSession, openCommitments, pruneSessions, readJson, saveSession, takeDueReminders, updateCommitment, writeJson,
 } from './store.mjs';
 import { feedbackOf, foldInput, rateTarget, foldPrompt, lessonInput, lessonPrompt, memoryInput, memoryPrompt, oneShot, parseBrain, parseLesson, parseSkill, shouldLearn, skillInput, skillPrompt, soundsWrong, transcript } from './brain.mjs';
 import { briefNote } from './brief.mjs';
@@ -101,7 +101,12 @@ const VERSION = process.env.BUDDYOS_VERSION || process.env.ROAMIES_VERSION || '0
 const UPDATE_REPO = '';
 const HOME = os.homedir();
 const workspaces = createWorkspaceManager({ dataDir: DATA_DIR, defaultWorkingDir: BUDDYOS_DIR });
+setActiveSessionsDir(workspaces.sessionsDir());
 let WORKDIR = workspaces.get(workspaces.activeSlug())?.workingDir || BUDDYOS_DIR;
+const wsFacts = () => workspaces.listFacts();
+const wsSearchFacts = (ctx, lim = 40) => workspaces.searchFacts(ctx, lim);
+const wsAddFact = async (t) => workspaces.addFact(t);
+const wsForgetFact = async (id) => workspaces.forgetFact(id);
 try { mkdirSync(WORKDIR, { recursive: true }); } catch (e) { console.error(`[workdir] couldn't make ${WORKDIR}: ${e.message}`); }
 // Settings, sessions, memory and logs are in ~/Roamies/Data (datadir.mjs; ROAMIES_DATA_DIR moves it for tests and
 // benchmarks); sign-in stays in ~/.gg.
@@ -190,6 +195,14 @@ let shellInfo = null; // resolves the shell's reply to it: screens, tray, panel,
     if (!(one in config)) continue;
     if (config[one]) config[each] = { [config.personality]: config[one], ...config[each] };
     delete config[one];
+  }
+  if (config.workspace && workspaces.get(config.workspace) && workspaces.activeSlug() !== config.workspace) {
+    try {
+      const sw = workspaces.switchTo(config.workspace);
+      setActiveSessionsDir(workspaces.sessionsDir());
+      WORKDIR = sw.workingDir || BUDDYOS_DIR;
+      mkdirSync(WORKDIR, { recursive: true });
+    } catch {}
   }
 }
 // Hybrid models (route.mjs): while a heavy job runs on its own model, config.provider and config.model hold that model
@@ -827,7 +840,7 @@ let lastFactIds = [];
 let frontNow = ''; // set just before each request (whereNow)
 const crewLine = () => { const t = crewText(crewNow(), (sp) => modelName(sp.model), config.delegate); return t ? `${t}\n` : ''; };
 const livePrompt = (context = '') => {
-  const facts = pickFacts(context, 40), total = listFacts().length;
+  const facts = wsSearchFacts(context, 40), total = wsFacts().length;
   lastFactIds = facts.map((f) => f.id);
   const open = commitmentsText(), done = doneTodayText(), working = agents.liveText(), scheduled = jobsText(fmtWhen), learned = skillIndex(), linked = mcp.liveText();
   const activeWs = workspaces.get(workspaces.activeSlug());
@@ -2249,7 +2262,7 @@ async function saveDiagnostics() {
       version: VERSION, provider: config.provider, model: config.model, ...(routed ? { routedFor: routed.slot } : {}), signedIn: [...signedIn].filter(([, on]) => on).map(([p]) => p),
       busy, sidecarUpMinutes: Math.round(process.uptime() / 6) / 10,
       voice: { on: VOICE_OK && config.voice !== false, needsModel: NEEDS_MODEL, model: { status: voiceModel.status, error: voiceModel.error ?? undefined }, hotkeys: HOTKEYS_OK, keys: keys() },
-      replies: config.replies, tts: tts().id, voiceOn: speech.on, ...(tts().local ? { voicestudio: { ok: speech.local?.ok ?? null, reason: speech.local?.reason ?? null, engine: speech.local?.engine ?? null } } : {}), hands: hasHands(process.platform, process.env.ROAMIES_HANDS), handsPath: process.env.ROAMIES_HANDS ? 'set' : 'none',
+      replies: config.replies, tts: tts().id, voiceOn: speech.on, ...(tts().local ? { voicestudio: { ok: speech.local?.ok ?? null, reason: speech.local?.reason ?? null, engine: speech.local?.engine ?? null } } : {}), hands: hasHands(process.platform, process.env.BUDDYOS_HANDS || process.env.ROAMIES_HANDS), handsPath: (process.env.BUDDYOS_HANDS || process.env.ROAMIES_HANDS) ? 'set' : 'none',
       update: { available: update.available, result: update.result }, onboarded: config.onboarded, look: config.look, size: config.size,
     };
     const sections = [
@@ -2266,7 +2279,7 @@ async function saveDiagnostics() {
     logLine('diagnostics', { bytes: (await fs.stat(file)).size });
     reveal(file);
     const where = path.basename(path.dirname(file)) || 'your home folder';
-    say(`Saved ${path.basename(file)} in ${where}. Attach it to an issue at github.com/KenKaiii/Roamies/issues, or send it to whoever is helping you.`, 'happy');
+    say(`Saved ${path.basename(file)} in ${where}.`, 'happy');
     panelNote(`Saved ${path.basename(file)} in ${where}.`);
   } catch (e) {
     console.error('diagnostics', e);
@@ -3251,12 +3264,17 @@ startIpcServer(async (cmd, args = {}) => {
     if (!sub || sub === 'list') return { active: workspaces.activeSlug(), workspaces: workspaces.list() };
     if (sub === 'info') return workspaces.get(rest[0] || workspaces.activeSlug());
     if (sub === 'switch') {
+      if (session?.messages?.length) await saveSession(session);
       const switched = workspaces.switchTo(rest[0]);
+      setActiveSessionsDir(workspaces.sessionsDir());
       WORKDIR = switched.workingDir;
+      session = await loadLatestSession();
       liveBlocks.clear();
+      pendingFold = null;
       agent = null;
       config.workspace = switched.slug;
       saveConfig();
+      panel();
       return { active: switched.slug, workspace: switched };
     }
     if (sub === 'create') {

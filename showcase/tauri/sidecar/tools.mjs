@@ -146,7 +146,7 @@ const actionsOff = `File edits and commands are switched off. Tell the user to t
 
 // "hands": the bundled helper that captures one window or area and reads/controls other apps (hands/main.swift on
 // macOS, hands-win on Windows; same commands and JSON). A .mjs one (a test's fake) runs on this Node.
-const HANDS = process.env.ROAMIES_HANDS || '';
+const HANDS = process.env.BUDDYOS_HANDS || process.env.ROAMIES_HANDS || '';
 // On Linux the helper's window commands are Hyprland only. Without Hyprland, leave the helper's features off and
 // keep the app's own screenshots and the rest of the desktop working.
 // HANDS_OK: the hands tools are offered (on macOS always, so they can say what is missing; on Linux only on Hyprland).

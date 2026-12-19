@@ -83,5 +83,23 @@ assert.ok(mgr.listFacts().some((f) => f.text.includes('requireReview')), 'recove
 assert.equal(checkWorkspaceBoundary(path.join(kali.workingDir, 'notes.md'), kali.workingDir).level, SAFE);
 assert.equal(checkWorkspaceBoundary(path.join(techies.workingDir, 'secrets.txt'), kali.workingDir).level, ASK);
 
+// 7. Session isolation across workspaces via setActiveSessionsDir
+const store = await import('../store.mjs');
+mgr.switchTo(kali.slug);
+store.setActiveSessionsDir(mgr.sessionsDir());
+const sKali = store.newSession('gemini', 'gemini-3.5-flash');
+sKali.messages.push({ role: 'user', content: 'Kali secret plot' });
+await store.saveSession(sKali);
+
+mgr.switchTo(techies.slug);
+store.setActiveSessionsDir(mgr.sessionsDir());
+const loadedInTechies = await store.loadLatestSession();
+assert.equal(loadedInTechies, null, 'Techies Hub must not load Kali session');
+
+mgr.switchTo(kali.slug);
+store.setActiveSessionsDir(mgr.sessionsDir());
+const loadedInKali = await store.loadLatestSession();
+assert.equal(loadedInKali?.id, sKali.id, 'Kali session persists across switch');
+
 mgr.close();
 console.log('workspace tests: passed');

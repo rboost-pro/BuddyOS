@@ -6,6 +6,7 @@
 // out: {type:'menu', items} {type:'ui', msg} {type:'overlays', ids}
 import { BUDDYOS_DIR, CONFIG_PATH, DATA_DIR, ROAMIES_DIR } from './datadir.mjs';
 import { startIpcServer } from './ipc.mjs';
+import { createWorkspaceManager } from './workspaces.mjs';
 import { Agent } from '@kenkaiiii/gg-agent';
 import { ClaudeCodeAgent, claudeCodeInstaller, closeSpare } from './claudecode.mjs';
 import { SAFE, checkDrawAction, checkLink, checkMcpCall, checkOpen, checkRead, checkWrite, isYes, redactArgs } from './safety.mjs';
@@ -99,8 +100,8 @@ const sayOut = say;
 const VERSION = process.env.BUDDYOS_VERSION || process.env.ROAMIES_VERSION || '0.1.0';
 const UPDATE_REPO = '';
 const HOME = os.homedir();
-// Default working directory (overridden by active workspace in Stage 4B).
-let WORKDIR = BUDDYOS_DIR;
+const workspaces = createWorkspaceManager({ dataDir: DATA_DIR, defaultWorkingDir: BUDDYOS_DIR });
+let WORKDIR = workspaces.get(workspaces.activeSlug())?.workingDir || BUDDYOS_DIR;
 try { mkdirSync(WORKDIR, { recursive: true }); } catch (e) { console.error(`[workdir] couldn't make ${WORKDIR}: ${e.message}`); }
 // Settings, sessions, memory and logs are in ~/Roamies/Data (datadir.mjs; ROAMIES_DATA_DIR moves it for tests and
 // benchmarks); sign-in stays in ~/.gg.
@@ -829,8 +830,10 @@ const livePrompt = (context = '') => {
   const facts = pickFacts(context, 40), total = listFacts().length;
   lastFactIds = facts.map((f) => f.id);
   const open = commitmentsText(), done = doneTodayText(), working = agents.liveText(), scheduled = jobsText(fmtWhen), learned = skillIndex(), linked = mcp.liveText();
+  const activeWs = workspaces.get(workspaces.activeSlug());
+  const wsLine = activeWs ? `- Workspace: ${activeWs.name} (${activeWs.slug}), workingDir=${activeWs.workingDir}${activeWs.instructions ? `; instructions: ${activeWs.instructions}` : ''}\n` : '';
   const turn = `Live state (current as of this moment):
-${frontNow ? `${frontNow}\n` : ''}${liveLine(live)}${lookLine(session?.looks, config.look ?? 'classic', nameOfLook, userName)}${inkLine()}${focusLine()}${crewLine()}${linked ? `- Connections (connection_tools shows a server's tools, use_connection calls one):\n${linked}\n` : ''}- Editing files, running commands and controlling other apps: ${config.allowActions ? 'ALLOWED' : `switched OFF (tell the user to turn on "Allow File Edits & Commands" on the General page in ${PANEL} if they want it)`}.${config.allowActions && config.skipAllow ? ' Allow prompts are skipped: confirmations go ahead automatically, so be extra careful.' : ''}
+${wsLine}${frontNow ? `${frontNow}\n` : ''}${liveLine(live)}${lookLine(session?.looks, config.look ?? 'classic', nameOfLook, userName)}${inkLine()}${focusLine()}${crewLine()}${linked ? `- Connections (connection_tools shows a server's tools, use_connection calls one):\n${linked}\n` : ''}- Editing files, running commands and controlling other apps: ${config.allowActions ? 'ALLOWED' : `switched OFF (tell the user to turn on "Allow File Edits & Commands" on the General page in ${PANEL} if they want it)`}.${config.allowActions && config.skipAllow ? ' Allow prompts are skipped: confirmations go ahead automatically, so be extra careful.' : ''}
 ${VOICE_OK ? `- Voice: ${!config.voice ? 'off' : voiceReady() ? `on; ${HOTKEYS_OK ? `${userName} holds ${talkWords()} to talk` : `${userName} presses the key they bound to ${BIND.talk} to start talking and again to send (a pause sends too)`}${config.autoListen ? (config.listenEvery ? `. Auto-listen is on for every reply: after each spoken reply the mic opens by itself for ${listenSecs()} seconds, so they can just keep talking` : '. Auto-listen is on: when your reply to a spoken question ends with a question, the mic opens by itself for their answer') : ''}${!WAKE_OK ? '. There is no wake word on this computer: to talk they use the talk keys' : ''}${WAKE_OK && config.wakeWord ? `. Wake word is on: ${userName} can also say "Hey ${wakeName(config)}" to start talking hands-free, and what they say right after it is the request (a request that still starts with "Hey ${wakeName(config)}" is them waking you, not calling you by another name: never correct it)${config.wakeName ? ` (they chose "${config.wakeName}" as the wake word; your own name is unchanged)` : ''}` : ''}` : `on, but the speech model isn't downloaded yet (${voiceModel.status === 'downloading' ? 'downloading now' : `the Listening page in ${PANEL}`})`}.` : ''}
 - Shortcuts: ${HOTKEYS_OK ? `${keys().write ? `type a question to you: a quick tap of ${writeWords()} (press both and let go), which opens a text field beside the cursor (Enter sends, Shift+Enter adds a line, Esc or another tap closes it)` : `the tap that opens a text field to type a question is turned off (the Ask button in ${PANEL} still opens it; the Shortcuts page there turns the tap back on)`}; show or hide you ${keyWords(keys().summon)}` : `on this Wayland desktop no app can have global shortcuts, so ${userName} binds keys to these commands in their desktop's keyboard settings: ${BIND.summon} (show or hide you), ${BIND.ask} (ask you), ${BIND.list} (the list), ${BIND.talk} (talk) and ${BIND.panel} (the panel)`}${SNAP_OK ? `; ask about an area ${keyWords(keys().snap)}` : ''}${CIRCLE_OK ? "; while holding the talk keys, moving the cursor round something circles it (no clicking; it snaps shut with a click when the circle closes, and loose lines don't count) and you'll see what they circled" : ''}${HOTKEYS_OK ? `; show the list ${keyWords(keys().list)}` : ''}.${HANDS_OK ? '' : ' Asking about an area, reading app windows, finding things on screen by their words and working other apps need the Roamies app, which isn\'t running here; draw there with x, y from a screenshot.'}`;
   const memory = `${open ? `Open commitments:\n${open}` : 'No open commitments.'}${done ? `\nDone today (ticked off on the list or by you; still shown struck through until midnight):\n${done}` : ''}
@@ -3228,6 +3231,26 @@ startIpcServer(async (cmd, args = {}) => {
     overlays();
     panel();
     return { personality: target, updated: true };
+  }
+  if (cmd === 'workspace') {
+    const sub = args?.sub;
+    const rest = args?.rest ?? [];
+    if (!sub || sub === 'list') return { active: workspaces.activeSlug(), workspaces: workspaces.list() };
+    if (sub === 'info') return workspaces.get(rest[0] || workspaces.activeSlug());
+    if (sub === 'switch') {
+      const switched = workspaces.switchTo(rest[0]);
+      WORKDIR = switched.workingDir;
+      liveBlocks.clear();
+      agent = null;
+      config.workspace = switched.slug;
+      saveConfig();
+      return { active: switched.slug, workspace: switched };
+    }
+    if (sub === 'create') {
+      const created = workspaces.create({ name: rest[0], workingDir: args?.flags?.dir });
+      return { created };
+    }
+    throw new Error(`Unknown workspace subcommand: ${sub}`);
   }
   if (cmd === 'update') {
     checkUpdates(!!args?.flags?.install);

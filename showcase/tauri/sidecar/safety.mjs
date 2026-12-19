@@ -12,6 +12,22 @@ const isAbs = (p) => p.startsWith('/') || /^[a-z]:\//i.test(p);
 export const SAFE = 'safe', ASK = 'ask', BLOCK = 'block';
 const verdict = (level, reason = '') => ({ level, reason });
 
+/** Enforces workspace boundary: paths inside the workspace's workingDir are SAFE; outside require ASK. */
+export function checkWorkspaceBoundary(targetPath, workspaceDir, home = '') {
+  if (!workspaceDir) return verdict(SAFE);
+  const absTarget = norm(targetPath, home || workspaceDir);
+  const absWs = norm(workspaceDir, home || workspaceDir);
+  const bothTarget = bothOf(absTarget);
+  const wsLower = process.platform === 'win32' ? absWs.toLowerCase() : absWs;
+  const inside = bothTarget.every((p) => {
+    const cmp = process.platform === 'win32' ? p.toLowerCase() : p;
+    return cmp === wsLower || cmp.startsWith(`${wsLower}/`);
+  });
+  return inside
+    ? verdict(SAFE)
+    : verdict(ASK, `${targetPath} is outside the active workspace folder (${workspaceDir}).`);
+}
+
 // Secrets: keys, tokens, passwords, browser cookies and the keychain. Never read, never sent anywhere.
 const SECRET = [
   /(^|\/)\.ssh(\/|$)/, /(^|\/)\.gnupg(\/|$)/, /(^|\/)\.aws(\/|$)/, /(^|\/)\.azure(\/|$)/, /(^|\/)\.kube\/config$/,

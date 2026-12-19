@@ -491,11 +491,11 @@ fn diagnostics(app: &AppHandle) -> Value {
         "webview": tauri::webview_version().ok(),
         "screens": screens,
         "primary": app.primary_monitor().ok().flatten().and_then(|m| m.name().cloned()),
-        "tray_icon": app.tray_by_id("roamies").and_then(|t| t.rect().ok().flatten()).map(rect),
+        "tray_icon": app.tray_by_id("buddyos").and_then(|t| t.rect().ok().flatten()).map(rect),
         "panel": panel,
         "windows": app.webview_windows().keys().cloned().collect::<Vec<_>>(),
         "voice_helper": voice_binary().map(|p| p.exists()),
-        "hands_helper": helper_binary("roamies-hands").map(|p| p.exists()),
+        "hands_helper": helper_binary("buddyos-hands").map(|p| p.exists()),
         "voice_running": app.state::<Voice>().0.lock().map(|v| v.is_some()).unwrap_or(false),
         "voice_exit": voice::last_voice_exit(),
         "permissions": perms,
@@ -1838,13 +1838,21 @@ fn log_stdio(name: &str) -> Stdio {
         .unwrap_or_else(Stdio::null)
 }
 
-/// Where the app's own logs go: ~/Roamies/Data/logs. Until the sidecar has moved old data out of ~/.gg (datadir.mjs),
-/// they stay in ~/.gg, so creating the new folder here never makes that move think it's already done.
+/// Where the app's own logs go: ~/BuddyOS/Data/logs. Until the sidecar has copied old data out of ~/Roamies/Data
+/// or ~/.gg (datadir.mjs), logs stay in the old location so creating BuddyOS/Data early never skips migration.
 fn log_path(home: &std::path::Path, name: &str) -> Option<PathBuf> {
-    let data = home.join("Roamies").join("Data");
+    let data = home.join("BuddyOS").join("Data");
+    let roamies = home.join("Roamies").join("Data");
     let old = home.join(".gg");
-    if !data.exists() && (old.join("sidekick").exists() || old.join("sidekick.json").exists()) {
-        return Some(old.join(name));
+    if !data.exists() {
+        if roamies.exists() {
+            let logs = roamies.join("logs");
+            std::fs::create_dir_all(&logs).ok()?;
+            return Some(logs.join(name));
+        }
+        if old.join("sidekick").exists() || old.join("sidekick.json").exists() {
+            return Some(old.join(name));
+        }
     }
     let logs = data.join("logs");
     std::fs::create_dir_all(&logs).ok()?;
@@ -1900,11 +1908,11 @@ fn login_item(app: &AppHandle, set: Option<bool>) {
             (false, false, false)
         } else {
             match set {
-                Some(true) => { let v = format!("\"{}\"", exe.display()); reg(&["add", KEY, "/v", "Roamies", "/t", "REG_SZ", "/d", &v, "/f"]); }
-                Some(false) => { reg(&["delete", KEY, "/v", "Roamies", "/f"]); }
+                Some(true) => { let v = format!("\"{}\"", exe.display()); reg(&["add", KEY, "/v", "BuddyOS", "/t", "REG_SZ", "/d", &v, "/f"]); }
+                Some(false) => { reg(&["delete", KEY, "/v", "BuddyOS", "/f"]); }
                 None => {}
             }
-            (true, reg(&["query", KEY, "/v", "Roamies"]), false)
+            (true, reg(&["query", KEY, "/v", "BuddyOS"]), false)
         }
     };
     #[cfg(target_os = "linux")]
@@ -2148,12 +2156,12 @@ fn main() {
                 app.set_menu(Menu::default(app.handle())?)?;
             }
 
-            let starting = MenuItem::with_id(app, "status", "Starting Roamies…", false, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit Roamies", true, None::<&str>)?;
+            let starting = MenuItem::with_id(app, "status", "Starting BuddyOS…", false, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit BuddyOS", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&starting, &quit])?;
             // Left click opens the panel; right click shows the short menu.
-            let mut tray = TrayIconBuilder::with_id("roamies")
-                .tooltip("Roamies")
+            let mut tray = TrayIconBuilder::with_id("buddyos")
+                .tooltip("BuddyOS")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_tray_icon_event(|tray, e| {
@@ -2191,7 +2199,7 @@ fn main() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("failed to run Roamies")
+        .expect("failed to run BuddyOS")
         .run(|_, e| {
             if matches!(e, tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit) {
                 sidecar::QUITTING.store(true, Ordering::SeqCst);
@@ -2262,19 +2270,19 @@ mod tests {
     }
 
     #[test]
-    fn app_logs_go_in_the_roamies_data_folder_once_old_data_has_moved() {
-        let home = std::env::temp_dir().join(format!("roamies-logpath-{}", std::process::id()));
+    fn app_logs_go_in_the_buddyos_data_folder_once_old_data_has_moved() {
+        let home = std::env::temp_dir().join(format!("buddyos-logpath-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&home);
         std::fs::create_dir_all(home.join(".gg").join("sidekick")).unwrap();
         assert_eq!(log_path(&home, "sidekick.log"), Some(home.join(".gg").join("sidekick.log")), "old data not moved yet");
-        assert!(!home.join("Roamies").exists(), "and Data/ isn't created early");
-        std::fs::create_dir_all(home.join("Roamies").join("Data")).unwrap();
-        let logs = home.join("Roamies").join("Data").join("logs");
+        assert!(!home.join("BuddyOS").exists(), "and Data/ isn't created early");
+        std::fs::create_dir_all(home.join("BuddyOS").join("Data")).unwrap();
+        let logs = home.join("BuddyOS").join("Data").join("logs");
         assert_eq!(log_path(&home, "sidekick.log"), Some(logs.join("sidekick.log")), "after the move");
         assert!(logs.is_dir(), "the logs folder is made");
         let fresh = home.join("fresh");
         std::fs::create_dir_all(&fresh).unwrap();
-        assert_eq!(log_path(&fresh, "sidekick-voice.log"), Some(fresh.join("Roamies").join("Data").join("logs").join("sidekick-voice.log")), "a fresh install");
+        assert_eq!(log_path(&fresh, "sidekick-voice.log"), Some(fresh.join("BuddyOS").join("Data").join("logs").join("sidekick-voice.log")), "a fresh install");
         let _ = std::fs::remove_dir_all(&home);
     }
 }

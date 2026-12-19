@@ -4,7 +4,8 @@
 //
 // in:  {type:'menu', id} {type:'answer', id, text} {type:'ui_ready'}
 // out: {type:'menu', items} {type:'ui', msg} {type:'overlays', ids}
-import { CONFIG_PATH, DATA_DIR, ROAMIES_DIR } from './datadir.mjs';
+import { BUDDYOS_DIR, CONFIG_PATH, DATA_DIR, ROAMIES_DIR } from './datadir.mjs';
+import { startIpcServer } from './ipc.mjs';
 import { Agent } from '@kenkaiiii/gg-agent';
 import { ClaudeCodeAgent, claudeCodeInstaller, closeSpare } from './claudecode.mjs';
 import { SAFE, checkDrawAction, checkLink, checkMcpCall, checkOpen, checkRead, checkWrite, isYes, redactArgs } from './safety.mjs';
@@ -95,12 +96,11 @@ const ob = (msg) => send({ type: 'onboard', msg });
 const say = (text, mood) => (onboarding ? ob({ kind: 'say', text, mood }) : ui({ kind: 'say', text, mood }));
 const sayOut = say;
 
-const VERSION = process.env.ROAMIES_VERSION || '0.0.0';
-const UPDATE_REPO = 'KenKaiii/Roamies';
+const VERSION = process.env.BUDDYOS_VERSION || process.env.ROAMIES_VERSION || '0.1.0';
+const UPDATE_REPO = '';
 const HOME = os.homedir();
-// The chat works from ~/Roamies: commands run there and files given without a full path land there (Data/ and
-// Skills/ inside it stay write-protected by safety.mjs). Made up front so Claude Code always has a folder to start in.
-const WORKDIR = ROAMIES_DIR;
+// Default working directory (overridden by active workspace in Stage 4B).
+let WORKDIR = BUDDYOS_DIR;
 try { mkdirSync(WORKDIR, { recursive: true }); } catch (e) { console.error(`[workdir] couldn't make ${WORKDIR}: ${e.message}`); }
 // Settings, sessions, memory and logs are in ~/Roamies/Data (datadir.mjs; ROAMIES_DATA_DIR moves it for tests and
 // benchmarks); sign-in stays in ~/.gg.
@@ -247,7 +247,7 @@ async function voiceKey(id) {
   const shared = id === 'gemini' ? await brainGeminiKey() : null;
   return shared ? [shared, 'shared'] : [null, false];
 }
-const secrets = createSecrets({ hands: process.env.ROAMIES_HANDS || '', dataDir: DATA_DIR });
+const secrets = createSecrets({ hands: process.env.BUDDYOS_HANDS || process.env.ROAMIES_HANDS || '', dataDir: DATA_DIR });
 let voiceProblemAt = 0;
 // Beats made on this computer (a Gemini voice's, or a Fish voice the app doesn't ship) are kept, so each voice
 // and model's are only made once.
@@ -376,8 +376,8 @@ const macVersion = (() => { if (!MAC) return ''; try { return execFileSync('sw_v
 const distro = (() => { if (!LINUX) return ''; try { return (/^PRETTY_NAME="?([^"\n]*)"?$/m.exec(readFileSync('/etc/os-release', 'utf8'))?.[1] ?? '').slice(0, 60); } catch { return ''; } })();
 const PLATFORM = platformLine(process.platform, { macVersion, arch: os.arch(), release: os.release(), session: SESSION, desktop: process.env.XDG_CURRENT_DESKTOP ?? '', distro });
 // Reading and working other apps, Ask About an Area, and circling while talking (see platform.mjs).
-const HANDS_OK = hasHands(process.platform, process.env.ROAMIES_HANDS);
-const SNAP_OK = canSnap(process.platform, process.env.ROAMIES_HANDS);
+const HANDS_OK = hasHands(process.platform, process.env.BUDDYOS_HANDS || process.env.ROAMIES_HANDS);
+const SNAP_OK = canSnap(process.platform, process.env.BUDDYOS_HANDS || process.env.ROAMIES_HANDS);
 const CIRCLE_OK = canCircle(process.platform);
 // A shortcut as people on this computer say it: "Control+Option+S" on a Mac, "Ctrl+Alt+S" on Windows.
 const keyWords = (accel) => accel.replace(/Key|Digit/g, '').split('+')
@@ -388,7 +388,7 @@ const TRAY = MAC ? 'menu bar' : 'system tray';
 const PANEL = LINUX ? 'the panel (Open Panel… in my tray icon\'s menu, or open Roamies again from your apps)' : MAC ? `the panel (click my ${TRAY} icon)` : 'the panel (click my icon by the clock, behind the ^ arrow if it isn\'t showing, or open Roamies again from the Start menu)';
 // What the shortcuts are on Wayland: whatever keys they bound to these commands in their desktop's settings.
 // ROAMIES_LAUNCH: how this copy is started (the app says: plain roamies for a package, the AppImage's path for one).
-const LAUNCH = process.env.ROAMIES_LAUNCH || 'roamies';
+const LAUNCH = process.env.BUDDYOS_LAUNCH || process.env.ROAMIES_LAUNCH || 'buddyos';
 const BIND = Object.fromEntries(['summon', 'talk', 'ask', 'list', 'panel'].map((k) => [k, `${LAUNCH} --${k}`]));
 
 const auth = openAuth();
@@ -1025,7 +1025,7 @@ function makeAgent(cc) {
     provider: config.provider,
     // One hour on Anthropic (falls back to 5 min elsewhere); the key keeps one conversation on one cache.
     cacheRetention: 'long',
-    promptCacheKey: session?.id ? `roamies-${session.id}` : undefined,
+    promptCacheKey: session?.id ? `buddyos-${session.id}` : undefined,
     transportSessionId: session?.id ? `roamies-${session.id}` : undefined, // OpenCode Go routes and caches by it
     // No native search: the web_search tool works on every provider, and its results don't fill the context.
     resolveCredentials: async () => {
@@ -3191,9 +3191,10 @@ if (MAC) send({ type: 'notch_screen' });
 logLine('start', { version: VERSION, platform: process.platform, ...(LINUX ? { session: SESSION } : {}), model: config.model });
 // Windows 11: the tray icon is shown next to the clock once (wintray.mjs); after that, hiding it again is up to them.
 // Explorer adds its entry a moment after the icon appears, so it's looked for a few times.
-if (process.platform === 'win32' && process.env.ROAMIES_EXE && !config.trayShown) {
+const _exe = process.env.BUDDYOS_EXE || process.env.ROAMIES_EXE;
+if (process.platform === 'win32' && _exe && !config.trayShown) {
   let tries = 0;
-  const tryShow = () => showTrayIcon({ exe: process.env.ROAMIES_EXE, exec: runInput }).then((r) => {
+  const tryShow = () => showTrayIcon({ exe: _exe, exec: runInput }).then((r) => {
     tries++;
     if (r === 'missing' && tries < 10) return void setTimeout(tryShow, 3000).unref?.();
     logLine('tray_show', { result: r, tries });
@@ -3222,3 +3223,36 @@ if (!config.onboarded) send({ type: 'onboarding' });
   if (w.seen !== config.seenVersion) { if (w.open) config.whatsNewFrom = w.from; config.seenVersion = w.seen; saveConfig(); }
   if (w.open) setTimeout(() => openPanel('whatsnew'), 2500);
 }
+
+// Local control pipe for `buddyos` CLI running-instance commands.
+startIpcServer(async (cmd, args = {}) => {
+  if (cmd === 'status') {
+    return {
+      running: true,
+      version: VERSION,
+      personality: config.look ?? 'jarvis',
+      workspace: config.workspace || 'default',
+      provider: config.provider || null,
+      model: config.model || null,
+      voice: VOICE_ON(),
+      busy,
+      dataDir: DATA_DIR,
+    };
+  }
+  if (cmd === 'personality') {
+    const target = args?.sub?.toLowerCase();
+    if (!target) return { personality: config.look ?? 'jarvis' };
+    if (!['friday', 'jarvis', 'ultron'].includes(target)) throw new Error(`Invalid personality: ${target}`);
+    config.look = target;
+    saveConfig();
+    agent = null;
+    overlays();
+    panel();
+    return { personality: target, updated: true };
+  }
+  if (cmd === 'update') {
+    checkUpdates(!!args?.flags?.install);
+    return { triggered: true, install: !!args?.flags?.install };
+  }
+  throw new Error(`Unsupported live IPC command: ${cmd}`);
+}).catch((e) => console.error('[ipc] failed to start control pipe:', e.message));

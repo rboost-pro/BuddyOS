@@ -326,6 +326,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "buddyos"
+version = "0.1.0"
+dependencies = [
+ "global-hotkey",
+ "gtk",
+ "gtk-layer-shell",
+ "javascriptcore-rs",
+ "objc2",
+ "objc2-service-management",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "webkit2gtk",
+ "x11rb 0.14.0",
+ "zbus",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3036,26 +3056,6 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
-]
-
-[[package]]
-name = "roamies"
-version = "0.1.53"
-dependencies = [
- "global-hotkey",
- "gtk",
- "gtk-layer-shell",
- "javascriptcore-rs",
- "objc2",
- "objc2-service-management",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "webkit2gtk",
- "x11rb 0.14.0",
- "zbus",
 ]
 
 [[package]]

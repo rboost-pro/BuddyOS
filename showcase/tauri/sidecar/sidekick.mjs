@@ -2394,7 +2394,20 @@ const SPEECH_LANGS = ['auto', 'en-US', 'ar-SA', 'he-IL', 'es-ES', 'fr-FR', 'de-D
 const speechLangId = () => (SPEECH_LANGS.includes(config.speechLang) ? config.speechLang : 'auto');
 let langInfo = null; // what the voice helper settled on for it: { id, engine, online }
 const voiceConfig = () => {
-  send({ type: 'voice_config', enabled: VOICE_OK && config.voice && voiceReady(), mute: config.muteWhileTalking !== false, sound: !!config.sound, wake: WAKE_OK && !!config.wakeWord, wakeName: config.wakeName || '', lang: MAC ? speechLangId() : 'auto', ...(NEEDS_MODEL ? { model: MODEL_DIR } : {}) });
+  send({
+    type: 'voice_config',
+    enabled: VOICE_OK && config.voice && voiceReady(),
+    mute: config.muteWhileTalking !== false,
+    sound: !!config.sound,
+    wake: WAKE_OK && !!config.wakeWord,
+    wakeName: wakeName(config),
+    clap: WAKE_OK && !!config.wakeWord && config.clapWake !== false,
+    clapSensitivity: typeof config.clapSensitivity === 'number' ? config.clapSensitivity : 0.5,
+    clapMinMs: config.clapMinMs ?? 150,
+    clapMaxMs: config.clapMaxMs ?? 700,
+    lang: MAC ? speechLangId() : 'auto',
+    ...(NEEDS_MODEL ? { model: MODEL_DIR } : {}),
+  });
   // The native listening pill beside the cursor stays hidden while the notch capsule is where I appear.
   send({ type: 'pill', on: notchMode() === 'off' });
 };

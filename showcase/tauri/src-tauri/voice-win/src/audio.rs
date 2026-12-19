@@ -2,6 +2,7 @@
 // both answer) or a WAV file played in real time (dev tests), both mixed down to mono 16 kHz for Parakeet and
 // metered for the listening animation.
 
+use crate::clap::ClapDetector;
 use crate::{Ev, RATE};
 #[cfg(any(windows, target_os = "linux"))]
 use crate::log;
@@ -50,6 +51,7 @@ impl Resampler {
 pub struct Sink {
     buf: Arc<Mutex<Vec<f32>>>,
     tx: Sender<Ev>,
+    clap: Arc<Mutex<ClapDetector>>,
     resampler: Option<Resampler>,
     channels: usize,
     mono: Vec<f32>,
@@ -57,8 +59,8 @@ pub struct Sink {
 }
 
 impl Sink {
-    pub fn new(buf: Arc<Mutex<Vec<f32>>>, tx: Sender<Ev>) -> Self {
-        Sink { buf, tx, resampler: None, channels: 1, mono: Vec::new(), out: Vec::new() }
+    pub fn new(buf: Arc<Mutex<Vec<f32>>>, tx: Sender<Ev>, clap: Arc<Mutex<ClapDetector>>) -> Self {
+        Sink { buf, tx, clap, resampler: None, channels: 1, mono: Vec::new(), out: Vec::new() }
     }
 
     fn start(&mut self, rate: u32, channels: usize) {
@@ -82,6 +84,11 @@ impl Sink {
             r.push(&self.mono, &mut self.out);
         }
         self.buf.lock().unwrap().extend_from_slice(&self.out);
+        if let Ok(mut c) = self.clap.lock() {
+            if c.feed(&self.out) {
+                let _ = self.tx.send(Ev::DoubleClap);
+            }
+        }
         let _ = self.tx.send(Ev::Level(level));
     }
 }

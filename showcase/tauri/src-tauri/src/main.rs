@@ -2074,8 +2074,13 @@ fn handle_sidecar(app: &AppHandle, msg: Value) {
                 to_voice(app, &json!({ "cmd": "sound", "on": sound }));
                 let wake = msg.get("wake").and_then(Value::as_bool).unwrap_or(false);
                 to_voice(app, &json!({ "cmd": "wake", "on": wake }));
-                let name = msg.get("wakeName").and_then(Value::as_str).unwrap_or("");
+                let name = msg.get("wakeName").and_then(Value::as_str).unwrap_or("Jarvis");
                 to_voice(app, &json!({ "cmd": "wake_name", "word": name }));
+                let clap = msg.get("clap").and_then(Value::as_bool).unwrap_or(false);
+                let clap_sens = msg.get("clapSensitivity").and_then(Value::as_f64).unwrap_or(0.5);
+                let clap_min = msg.get("clapMinMs").and_then(Value::as_u64).unwrap_or(150);
+                let clap_max = msg.get("clapMaxMs").and_then(Value::as_u64).unwrap_or(700);
+                to_voice(app, &json!({ "cmd": "clap", "on": clap, "sensitivity": clap_sens, "min_ms": clap_min, "max_ms": clap_max }));
                 // The language takes are recognised in ("auto": the Mac's own language list). macOS helper only.
                 let lang = msg.get("lang").and_then(Value::as_str).unwrap_or("auto");
                 to_voice(app, &json!({ "cmd": "lang", "id": lang }));

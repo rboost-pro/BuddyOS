@@ -22,12 +22,14 @@
 //                                                         a take (tests/wake_e2e.rs runs it on a spoken recording)
 
 mod audio;
+mod clap;
 mod ink;
 mod keys;
 mod onnx;
 mod wake;
 
 use audio::{MicError, Sink, Source};
+use clap::{ClapConfig, ClapDetector};
 use parakeet_rs::{ExecutionConfig, ParakeetTDT, Transcriber};
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
@@ -60,6 +62,7 @@ pub enum Ev {
     Level(f64),
     AudioFailed(MicError),
     Text { take: u64, text: String, last: bool, wake: bool },
+    DoubleClap,
     EngineFailed(String),
 }
 
@@ -260,6 +263,8 @@ struct Voice {
     // This take was started by the phrase, which took this many words: they aren't part of what was said.
     woke: bool,
     wake_words: usize,
+    clap_on: bool,
+    clap: Arc<Mutex<ClapDetector>>,
     tx: Sender<Ev>,
     t0: Instant,
 }
@@ -311,6 +316,8 @@ impl Voice {
             wake_reading: false,
             woke: false,
             wake_words: 0,
+            clap_on: false,
+            clap: Arc::new(Mutex::new(ClapDetector::new(ClapConfig::default()))),
             tx,
             t0: Instant::now(),
         }
@@ -489,7 +496,7 @@ impl Voice {
     fn open_audio(&mut self) -> Result<(), MicError> {
         self.buf.lock().unwrap().clear();
         self.floor = NoiseFloor::default();
-        let sink = Sink::new(self.buf.clone(), self.tx.clone());
+        let sink = Sink::new(self.buf.clone(), self.tx.clone(), self.clap.clone());
         let started = match &self.test_audio {
             Some(p) => audio::play_file(p, sink).map_err(|e| MicError::new("failed", e)),
             None => audio::open_mic(sink),
@@ -809,6 +816,37 @@ impl Voice {
         }
     }
 
+    /// Shared downstream wake activation path used by BOTH "Hey Jarvis" and double-clap.
+    fn trigger_wake_take(&mut self, now: f64, wake_words: usize, best: String, spoke: bool) {
+        self.woke = true;
+        self.wake_words = wake_words;
+        self.phase = Phase::HandsFree;
+        self.nothing_wait = 8.0;
+        self.chord_at = now;
+        self.take += 1;
+        self.spoke = spoke;
+        self.needs_voice = !spoke;
+        self.reading = false;
+        self.read_len = 0;
+        self.heard_len = 0;
+        self.best = best;
+        self.show_listening("wake", now);
+    }
+
+    fn on_double_clap(&mut self) {
+        if self.phase != Phase::Wake || !self.clap_on || self.wake_hold {
+            return;
+        }
+        log("wake: double-clap detected");
+        let now = self.now();
+        self.utter = None;
+        self.utter_read = false;
+        self.wake_reading = false;
+        // Never send clap audio to Parakeet ASR.
+        self.buf.lock().unwrap().clear();
+        self.trigger_wake_take(now, 0, String::new(), false);
+    }
+
     fn on_wake_text(&mut self, take: u64, text: String) {
         if take != self.take || self.phase != Phase::Wake {
             return;
@@ -830,18 +868,8 @@ impl Voice {
             let cut = start.min(buf.len());
             buf.drain(..cut);
         }
-        self.woke = true;
-        self.wake_words = wake::tokens(&text).len().saturating_sub(wake::tokens(&rest).len());
-        self.phase = Phase::HandsFree;
-        self.nothing_wait = 8.0;
-        self.chord_at = now;
-        self.take += 1;
-        self.spoke = true;
-        self.reading = false;
-        self.read_len = 0;
-        self.heard_len = 0;
-        self.best = rest;
-        self.show_listening("wake", now);
+        let wake_words = wake::tokens(&text).len().saturating_sub(wake::tokens(&rest).len());
+        self.trigger_wake_take(now, wake_words, rest, true);
     }
 
     /// Returns true when Roamies has gone (stdin closed) and the helper should exit.
@@ -864,6 +892,17 @@ impl Voice {
                     self.stop_wake(); // wake listening starts again on the new mic
                 }
                 Some("wake") => self.set_wake(msg.get("on").and_then(Value::as_bool) == Some(true)),
+                Some("clap") => {
+                    let on = msg.get("on").and_then(Value::as_bool) == Some(true);
+                    let sensitivity = msg.get("sensitivity").and_then(Value::as_f64).unwrap_or(0.5);
+                    let min_ms = msg.get("min_ms").and_then(Value::as_u64).unwrap_or(150);
+                    let max_ms = msg.get("max_ms").and_then(Value::as_u64).unwrap_or(700);
+                    self.clap_on = on;
+                    if let Ok(mut c) = self.clap.lock() {
+                        c.set_config(ClapConfig { enabled: on, sensitivity, min_ms, max_ms });
+                    }
+                    log(&format!("clap: {} (sens={:.2}, {}-{}ms)", if on { "on" } else { "off" }, sensitivity, min_ms, max_ms));
+                }
                 Some("wake_name") => {
                     let ok = self.wake.set_name(msg.get("word").and_then(Value::as_str));
                     log(if !ok { "wake name refused" } else if self.wake.custom().is_some() { "wake name: custom" } else { "wake name: Roamies" });
@@ -893,6 +932,7 @@ impl Voice {
             }
             Ev::Text { take, text, wake: true, .. } => self.on_wake_text(take, text),
             Ev::Text { take, text, last, wake: false } => self.on_text(take, text, last),
+            Ev::DoubleClap => self.on_double_clap(),
             Ev::EngineFailed(e) => {
                 self.engine = None;
                 self.engine_error = Some(e);
@@ -1301,6 +1341,21 @@ mod tests {
         v.handle(Ev::AudioFailed(MicError::new("lost", "unplugged")));
         assert_eq!(v.phase, Phase::Idle, "the take ends");
         assert!(v.source.is_none(), "the microphone is off");
+        let _ = std::fs::remove_file(wav);
+    }
+
+    #[test]
+    fn double_clap_converges_on_the_exact_wake_pipeline() {
+        let (mut v, _jobs, wav) = voice();
+        wake_cmd(&mut v, "wake", true);
+        v.handle(Ev::Cmd(json!({ "cmd": "clap", "on": true, "sensitivity": 0.5, "min_ms": 150, "max_ms": 700 })));
+        v.tick();
+        assert_eq!(v.phase, Phase::Wake);
+        v.buf.lock().unwrap().extend_from_slice(&[0.5, -0.5, 0.5]);
+        v.handle(Ev::DoubleClap);
+        assert_eq!(v.phase, Phase::HandsFree, "same HandsFree state as Hey Jarvis");
+        assert!(v.woke, "marked as wake-triggered");
+        assert!(!v.buf.lock().unwrap().contains(&0.5), "clap audio cleared before ASR");
         let _ = std::fs::remove_file(wav);
     }
 }

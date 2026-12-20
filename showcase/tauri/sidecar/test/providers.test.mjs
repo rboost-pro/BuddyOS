@@ -1,7 +1,7 @@
 // What the setup guide offers to connect. Run: npm test
 import assert from 'node:assert/strict';
 import { AUTH_PROVIDERS, apiKeyStorageKeys, getAuthStorageKeys, getModelsForProvider, storageKeyProvider } from '@kenkaiiii/gg-core';
-import { KEY_LINKS, fallbackModel, keyCards, keyKinds, seesImages, signInCards } from '../providers.mjs';
+import { KEY_LINKS, capabilitiesOf, canChatWith, canSeeImagesWith, canUseTools, fallbackModel, keyCards, keyKinds, seesImages, signInCards } from '../providers.mjs';
 import { SAFE, checkLink } from '../safety.mjs';
 
 const cards = signInCards(['anthropic', 'openai'], (id) => id === 'openai');
@@ -58,7 +58,19 @@ console.log('providers ok');
   await fs.rm(dir, { recursive: true, force: true });
 }
 
-// Roamies reads screenshots: models that can't see images are left out, and every provider keeps one that can.
+// Capabilities are independent: a text-only model still chats (and may use tools), a vision model may not
+// use tools, and an unlisted model has no capabilities at all. Vision is required only for pictures.
+assert.deepEqual(capabilitiesOf('glm', 'glm-5.3'), { chat: true, tools: true, images: false }, 'text-only GLM chats and uses tools, just no pictures');
+assert.equal(capabilitiesOf('anthropic', 'claude-sonnet-5-5').images, true);
+assert.equal(capabilitiesOf('glm', 'no-such-model'), null, 'unlisted model: nothing');
+assert.equal(canChatWith('glm', 'glm-5.3'), true);
+assert.equal(canChatWith('glm', 'no-such-model'), false);
+assert.equal(canUseTools('glm', 'glm-5.3'), true, 'catalog models omit supportsTools and do use tools');
+assert.equal(canUseTools('glm', 'no-such-model'), false);
+assert.equal(canSeeImagesWith('glm', 'glm-5.3'), false);
+assert.equal(canSeeImagesWith('anthropic', 'claude-sonnet-5-5'), true);
+
+// Roamies reads screenshots: models that can't see images are left out of picture work, and every provider keeps one that can.
 assert.equal(seesImages('glm', 'glm-5.3'), false, 'GLM 5.3 reads text only');
 assert.equal(seesImages('deepseek', 'deepseek-v4-pro'), false);
 assert.equal(seesImages('opencode', 'opencode/glm-5.3'), false);

@@ -563,8 +563,11 @@
   const SIZE_TIPS = { default: 'My full size.', small: 'Half my size, so I take less of your screen.', cursor: 'I become a little arrow pointer, like your cursor.' };
   // The runnable models, one optgroup per signed-in provider, values 'provider:modelId'; `current` is the selected one ('' for none).
   // text: also the models that can't see images, in their own group per provider (subagents only).
+  // `text` pickers (subagents) only offer models that can actually use tools; the conversation picker offers
+  // every chat model, labelled when it can't see images or use tools.
+  const modelLabel = (m) => m.name + (m.tools === false ? ' (no tools)' : m.images === false ? ' (text only)' : '');
   const modelOptgroups = (current, text = false) => state.providers.filter((p) => p.on).flatMap((p) => [
-    el('optgroup', { label: p.label }, p.models.map((m) => el('option', { value: `${p.id}:${m.id}`, textContent: m.name, selected: `${p.id}:${m.id}` === current }))),
+    el('optgroup', { label: p.label }, p.models.filter((m) => !text || m.tools !== false).map((m) => el('option', { value: `${p.id}:${m.id}`, textContent: modelLabel(m), selected: `${p.id}:${m.id}` === current }))),
     text && p.textModels?.length ? el('optgroup', { label: `${p.label}, text only` },
       p.textModels.map((m) => el('option', { value: `${p.id}:${m.id}`, textContent: m.name, selected: `${p.id}:${m.id}` === current }))) : null,
   ].filter(Boolean));

@@ -77,4 +77,29 @@ try {
   await srv.close();
 }
 
+// 9. Settings reliability: real JSON out (unicode, quotes, backslashes, nesting, empty), repeated updates,
+//    existing keys preserved, and a fresh read (restart) sees exactly what was saved.
+{
+  const tricky = 'café "quoted" \\ back\\slash \\n literal — ünïcödé ✓';
+  await runCli(['config', 'set', 'noteJahrvis', tricky], ctx);
+  await runCli(['config', 'set', 'emptyNote', ''], ctx);
+  const seed = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  assert.equal(seed.noteJahrvis, tricky, 'unicode/quotes/backslashes round-trip through JSON');
+  assert.equal(seed.emptyNote, '', 'empty value preserved');
+  assert.equal(seed.personality, 'ultron', 'existing settings preserved across updates');
+  assert.equal(seed.provider, 'openai', 'unrelated keys untouched');
+  assert.ok(fs.existsSync(`${configPath}.bak`), 'previous settings kept as .bak');
+  // Repeated updates, then a restart-style re-read.
+  await runCli(['config', 'set', 'noteJahrvis', 'second ✓'], ctx);
+  await runCli(['personality', 'jarvis'], ctx);
+  const again = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  assert.equal(again.noteJahrvis, 'second ✓');
+  assert.equal(again.personality, 'jarvis');
+  const st2 = await runCli(['status', '--json'], ctx);
+  assert.equal(st2.data.personality, 'jarvis', 'restart reads the saved personality');
+  const nested = await runCli(['config', 'set', 'nestedNote', '{"a":[1,2]}'], ctx);
+  assert.equal(nested.data.value, '{"a":[1,2]}', 'a JSON-looking string value is stored as a string, not spliced in');
+  assert.equal(JSON.parse(fs.readFileSync(configPath, 'utf8')).nestedNote, '{"a":[1,2]}');
+}
+
 console.log('cli tests: passed');

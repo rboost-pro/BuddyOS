@@ -82,8 +82,10 @@
     ta.addEventListener('keydown', (e) => { if (on) cb.onKey?.(e); });
     ta.addEventListener('blur', () => {
       if (!on) return;
-      // A stray blur while it opens (the window is still becoming the one that takes keys): ask for them again.
-      if (performance.now() - openedAt < 300) { cb.onPress?.(); return; }
+      // A stray blur while it opens (the window is still becoming the one that takes keys, which on Windows can
+      // take well over a beat when the app was in the background): ask for them again. Only a blur after this
+      // grace is a real click-away, which still closes the bar (and keeps the draft) as before.
+      if (performance.now() - openedAt < 1500) { cb.onPress?.(); return; }
       const kept = ta.value;
       cb.onLeft?.();
       draft = kept.trim() ? kept : '';
@@ -104,7 +106,7 @@
       const back = !value && draft;
       ta.value = back ? draft : String(value); ta.placeholder = placeholder;
       draft = '';
-      if (label) ta.setAttribute('aria-label', label);
+      ta.setAttribute('aria-label', label || 'Message for BuddyOS');
       // No cursor seen yet (Wayland, until it crosses the overlay): the upper middle of the screen.
       const B = bounds();
       cursor = c ?? cursor ?? [(B.l + B.r) / 2 - 160 - AHEAD, B.t + (B.b - B.t) / 3];

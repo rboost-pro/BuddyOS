@@ -13,6 +13,25 @@ const SKIP = (name) => name === '.DS_Store' || name.endsWith('.tmp') || name ===
 const TMP = /^\.Data-(\d+)\.tmp$/;
 
 export const baseDir = (env = process.env) => env.BUDDYOS_DATA_DIR || env.ROAMIES_DATA_DIR || os.homedir();
+
+/**
+ * Fail-safe for disposable test runs: when BUDDYOS_ISOLATED_TEST is set, the run must say where its data goes
+ * (BUDDYOS_DATA_DIR/ROAMIES_DATA_DIR), and that place must be inside BUDDYOS_TEST_ROOT when one is given and
+ * must never be the real home folder. Returns why not, or null when the run is safely isolated (or not a test run).
+ * Checked before any migration or write, so a stray test launch fails loudly instead of touching real user data.
+ */
+export function isolationProblem(env = process.env) {
+  if (!env.BUDDYOS_ISOLATED_TEST) return null;
+  const base = env.BUDDYOS_DATA_DIR || env.ROAMIES_DATA_DIR;
+  if (!base) return 'BUDDYOS_ISOLATED_TEST is set but BUDDYOS_DATA_DIR is not: refusing to run against the real user data directory. Set BUDDYOS_DATA_DIR (and USERPROFILE/LOCALAPPDATA) to a disposable folder first.';
+  const resolved = path.resolve(base);
+  if (env.BUDDYOS_TEST_ROOT) {
+    const root = path.resolve(env.BUDDYOS_TEST_ROOT);
+    if (resolved !== root && !resolved.startsWith(root + path.sep)) return `BUDDYOS_DATA_DIR (${resolved}) is outside BUDDYOS_TEST_ROOT (${root}): refusing to run. Point both at the same disposable test folder.`;
+  }
+  if (resolved === path.resolve(os.homedir())) return `BUDDYOS_DATA_DIR resolves to the real home folder (${resolved}): refusing to run an isolated test against real user data.`;
+  return null;
+}
 export const buddyDir = (env = process.env) => path.join(baseDir(env), 'BuddyOS');
 export const roamiesDir = (env = process.env) => path.join(baseDir(env), 'Roamies');
 
@@ -226,6 +245,8 @@ export function migrateData({
 const cache = new Map();
 /** Paths for the current home (or BUDDYOS_DATA_DIR / ROAMIES_DATA_DIR), migrating non-destructively on first use. */
 export function dataPaths(env = process.env) {
+  const problem = isolationProblem(env);
+  if (problem) throw new Error(problem);
   const base = baseDir(env);
   if (!cache.has(base)) cache.set(base, migrateData({ base, old: oldBase(env), agent: !!(env.BUDDYOS_AGENT || env.ROAMIES_AGENT) }));
   return cache.get(base);

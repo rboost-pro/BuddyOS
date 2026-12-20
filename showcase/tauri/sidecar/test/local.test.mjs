@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { LOCAL_API_KEY_PLACEHOLDER, getAuthStorageKeys, getModel, getModelsForProvider } from '@kenkaiiii/gg-core';
 import {
-  LMSTUDIO, MAX_SERVERS, MIN_CONTEXT, OLLAMA, OLLAMA_KEY, connectLocal, contextNote, downNote, forgetLocal, localModels, newServer, noModelsNote,
-  serverFor, serverList, serverUrl, syncLocal,
+  LMSTUDIO, MAX_SERVERS, MIN_CONTEXT, OLLAMA, OLLAMA_KEY, chatModels, connectLocal, contextNote, downNote, forgetLocal, localModels, newServer, noModelsNote, noVisionNote,
+  serverFor, serverList, serverUrl, syncLocal, toolModels, visionModels, visionToolModels,
 } from '../local.mjs';
 
 const model = (rawId, o = {}) => ({ rawId, endpointId: 'ollama', contextWindow: 4096, contextWindowKnown: false, supportsTools: true, supportsImages: true, supportsThinking: true, ...o });
@@ -15,12 +15,35 @@ const probe = { endpoint: OLLAMA, reachable: true, models: [
 ] };
 
 const found = localModels([probe, { endpoint: { ...OLLAMA, id: 'other' }, reachable: false, models: [model('x')] }]);
-assert.deepEqual(found.map((m) => m.id), ['local/ollama/qwen3.5:4b', 'local/ollama/gemma4:12b'], 'only models that see images and use tools, from servers that answered');
+assert.deepEqual(found.map((m) => m.id), ['local/ollama/qwen3.5:4b', 'local/ollama/llama3:8b', 'local/ollama/moondream:2b', 'local/ollama/gemma4:12b'],
+  'every chat model a reachable server serves — capabilities gate operations, not conversation');
 for (const m of found) {
   assert.equal(m.provider, 'local');
   assert.deepEqual(m.authStorageKeys, ['local:ollama']);
-  assert.equal(m.supportsImages, true);
 }
+assert.deepEqual(Object.fromEntries(found.map((m) => {
+  const raw = m.id.replace('local/ollama/', '');
+  return [raw, { tools: m.supportsTools, images: m.supportsImages }];
+})), {
+  'qwen3.5:4b': { tools: true, images: true },
+  'llama3:8b': { tools: true, images: false },
+  'moondream:2b': { tools: false, images: true },
+  'gemma4:12b': { tools: true, images: true },
+}, 'flags as reported, never upgraded');
+
+// The capability matrix as independent subsets.
+assert.deepEqual(chatModels([probe]).map((m) => m.id), found.map((m) => m.id), 'chat: all four');
+assert.deepEqual(toolModels([probe]).map((m) => m.id), ['local/ollama/qwen3.5:4b', 'local/ollama/llama3:8b', 'local/ollama/gemma4:12b'], 'tools: no moondream');
+assert.deepEqual(visionModels([probe]).map((m) => m.id), ['local/ollama/qwen3.5:4b', 'local/ollama/moondream:2b', 'local/ollama/gemma4:12b'], 'vision: no llama');
+assert.deepEqual(visionToolModels([probe]).map((m) => m.id), ['local/ollama/qwen3.5:4b', 'local/ollama/gemma4:12b'], 'both: the full set');
+// Neither capability, and missing capability metadata: still a chat model, in neither subset.
+const sparse = { endpoint: OLLAMA, reachable: true, models: [
+  model('plain:2b', { supportsTools: false, supportsImages: false }),
+  { rawId: 'bare:2b', endpointId: 'ollama', contextWindow: 4096, contextWindowKnown: true },
+] };
+assert.deepEqual(chatModels([sparse]).map((m) => m.id), ['local/ollama/plain:2b', 'local/ollama/bare:2b'], 'neither/missing still chats');
+assert.deepEqual(toolModels([sparse]).map((m) => m.id).includes('local/ollama/plain:2b'), false, 'explicit no-tools leaves the tool subset');
+assert.deepEqual(visionModels([sparse]).map((m) => m.id).includes('local/ollama/plain:2b'), false, 'explicit no-vision leaves the vision subset');
 assert.equal(OLLAMA_KEY, 'local:ollama');
 assert.equal(OLLAMA.baseUrl, 'http://127.0.0.1:11434/v1');
 
@@ -53,15 +76,19 @@ const up = await connectLocal(auth, OLLAMA, { save: true, windows: measured, pro
 assert.equal(up.ok, true);
 assert.equal(up.all, 4);
 assert.deepEqual(saved, [['ollama', 'http://127.0.0.1:11434/v1']]);
-assert.deepEqual(up.models.map((m) => m.id), ['local/ollama/qwen3.5:4b', 'local/ollama/gemma4:12b'], 'the ones it can talk through');
-assert.equal(up.text, 1, 'and one that can only be a subagent');
-// A model that uses tools but can't see images is registered too, for subagents (#152); one without tools isn't.
-assert.deepEqual(getModelsForProvider('local').map((m) => m.id), ['local/ollama/qwen3.5:4b', 'local/ollama/llama3:8b', 'local/ollama/gemma4:12b']);
+assert.deepEqual(up.models.map((m) => m.id), ['local/ollama/qwen3.5:4b', 'local/ollama/gemma4:12b'], 'the ones with both tools and vision');
+assert.equal(up.chat.length, 4, 'every chat model registered, conversation included');
+assert.equal(up.text, 1, 'and one tool-capable model without vision');
+// Every chat model is registered with its true flags: tool-without-vision (#152), vision-without-tools and
+// text-only models too — the per-operation gates in sidekick.mjs decide what each may be asked to do.
+assert.deepEqual(getModelsForProvider('local').map((m) => m.id), ['local/ollama/qwen3.5:4b', 'local/ollama/llama3:8b', 'local/ollama/moondream:2b', 'local/ollama/gemma4:12b']);
 assert.equal(getModel('local/ollama/llama3:8b').supportsImages, false);
+assert.equal(getModel('local/ollama/moondream:2b').supportsTools, false, 'declared no-tools is kept, not upgraded');
+assert.equal(getModel('local/ollama/moondream:2b').supportsImages, true);
 assert.equal(getModel('local/ollama/qwen3.5:4b').contextWindow, 32768);
 assert.deepEqual(getAuthStorageKeys('local', 'local/ollama/qwen3.5:4b'), ['local:ollama'], 'the model runs on the saved Ollama credential');
 await connectLocal(auth, OLLAMA, { probe: async () => ({ ...probe, models: probe.models.slice(1) }) });
-assert.deepEqual(getModelsForProvider('local').map((m) => m.id), ['local/ollama/llama3:8b', 'local/ollama/gemma4:12b'], 'a removed model leaves the menu');
+assert.deepEqual(getModelsForProvider('local').map((m) => m.id), ['local/ollama/llama3:8b', 'local/ollama/moondream:2b', 'local/ollama/gemma4:12b'], 'a removed model leaves the menu');
 assert.equal(saved.length, 1, 'a rescan saves nothing');
 
 // Too small a window gets a plain warning with the fix.
@@ -144,10 +171,13 @@ forgetLocal('ollama');
 assert.deepEqual(getModelsForProvider('local'), []);
 
 // What each server's row says.
-assert.match(noModelsNote(OLLAMA, 3), /ollama pull qwen3-vl:8b/);
-assert.match(noModelsNote(LMSTUDIO, 2), /None of the models in LM Studio can see images/);
-assert.match(noModelsNote(LMSTUDIO, 0), /no models yet/);
-assert.match(noModelsNote(gpu, 2), /GPU box.*Its models can see images/);
+assert.match(noModelsNote(OLLAMA, 3), /ollama pull qwen2\.5:7b/);
+assert.match(noModelsNote(LMSTUDIO, 2), /no chat models yet/);
+assert.match(noModelsNote(LMSTUDIO, 0), /no chat models yet/);
+assert.match(noModelsNote(gpu, 2), /GPU box isn't serving any chat models/);
+assert.match(noVisionNote(OLLAMA), /ollama pull qwen3-vl:8b/);
+assert.match(noVisionNote(LMSTUDIO), /None of the models in LM Studio can see images/);
+assert.match(noVisionNote(gpu), /GPU box.*Its models can see images/);
 for (const x of [OLLAMA, LMSTUDIO, gpu]) for (const n of [0, 2]) assert.ok(noModelsNote(x, n, true).length <= 50, "a row's note fits on one line");
 assert.match(downNote(gpu, 'Not running at http://10.0.0.5:8000/v1'), /GPU box isn't running at http:\/\/10\.0\.0\.5:8000\/v1/);
 assert.equal(downNote(LMSTUDIO, 'Not running'), "LM Studio isn't running.");

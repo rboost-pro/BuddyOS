@@ -8,7 +8,7 @@ import path from 'node:path';
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'buddyos-datadir-test-'));
 process.env.BUDDYOS_DATA_DIR = path.join(TMP, 'import');
 process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true }));
-const { migrateData, dataPaths, DATA_DIR, CONFIG_PATH, BUDDYOS_DIR } = await import('../datadir.mjs');
+const { migrateData, dataPaths, isolationProblem, DATA_DIR, CONFIG_PATH, BUDDYOS_DIR } = await import('../datadir.mjs');
 
 assert.equal(BUDDYOS_DIR, path.join(TMP, 'import', 'BuddyOS'), 'BUDDYOS_DATA_DIR stands in for the home folder');
 assert.equal(DATA_DIR, path.join(TMP, 'import', 'BuddyOS', 'Data'));
@@ -107,5 +107,16 @@ const full = {
   const p = dataPaths({ BUDDYOS_DATA_DIR: base });
   assert.equal(p.dir, path.join(base, 'BuddyOS', 'Data')); assert.ok(p.migrated);
   assert.equal(dataPaths({ BUDDYOS_DATA_DIR: base }), p);
+}
+// Isolated test runs fail safe: no data-dir override, or one outside the test root / at the real home, is refused.
+{
+  const root = path.join(TMP, 'iso-root');
+  assert.equal(isolationProblem({}), null, 'not a test run: no guard');
+  assert.match(isolationProblem({ BUDDYOS_ISOLATED_TEST: '1' }), /refusing to run against the real user data/, 'no override named');
+  assert.match(isolationProblem({ BUDDYOS_ISOLATED_TEST: '1', BUDDYOS_DATA_DIR: path.join(TMP, 'elsewhere'), BUDDYOS_TEST_ROOT: root }), /outside BUDDYOS_TEST_ROOT/, 'outside the disposable root');
+  assert.match(isolationProblem({ BUDDYOS_ISOLATED_TEST: '1', BUDDYOS_DATA_DIR: os.homedir() }), /real home folder/, 'the real home itself');
+  assert.equal(isolationProblem({ BUDDYOS_ISOLATED_TEST: '1', BUDDYOS_DATA_DIR: path.join(root, 'base'), BUDDYOS_TEST_ROOT: root }), null, 'inside the disposable root is fine');
+  assert.equal(isolationProblem({ BUDDYOS_ISOLATED_TEST: '1', ROAMIES_DATA_DIR: path.join(root, 'base'), BUDDYOS_TEST_ROOT: root }), null, 'the legacy override counts too');
+  assert.throws(() => dataPaths({ BUDDYOS_ISOLATED_TEST: '1' }), /refusing to run against the real user data/, 'dataPaths refuses before any migration or write');
 }
 console.log('datadir tests: passed');

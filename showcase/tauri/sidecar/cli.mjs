@@ -4,7 +4,7 @@
 // 1. Running-instance IPC (\\.\pipe\buddyos-ctl) when BuddyOS desktop is running.
 // 2. Genuine headless execution reusing BuddyOS core modules when desktop is closed.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,8 +74,15 @@ function readSettings(configPath = CONFIG_PATH) {
 }
 
 function writeSettings(next, configPath = CONFIG_PATH) {
+  // A real JSON serializer (never string-built JSON), written atomically like the sidecar's store.mjs:
+  // temp file in the same folder, fsync, previous copy kept as .bak, then rename over it.
   mkdirSync(path.dirname(configPath), { recursive: true });
-  writeFileSync(configPath, JSON.stringify(next, null, 2), { mode: 0o600 });
+  const tmp = `${configPath}.${process.pid}.tmp`;
+  const text = JSON.stringify(next, null, 2);
+  JSON.parse(text); // serialize once, parse once: what lands on disk is valid JSON by construction here
+  writeFileSync(tmp, text, { mode: 0o600 });
+  if (existsSync(configPath)) copyFileSync(configPath, `${configPath}.bak`);
+  renameSync(tmp, configPath);
 }
 
 function findDesktopExe() {

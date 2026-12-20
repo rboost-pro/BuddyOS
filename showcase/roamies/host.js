@@ -101,7 +101,21 @@
 
   let ask = null;
   const bar = Roamie.askBar;
-  const focusField = () => { typing(true); setTimeout(() => (ask?.bar ? bar.focus() : field.focus()), 30); ask?.h.focus(true); };
+  const focusField = () => {
+    typing(true);
+    setTimeout(() => (ask?.bar ? bar.focus() : field.focus()), 30);
+    // Windows may not hand the overlay the foreground keys on the first try when it was opened from a hotkey
+    // while another app had focus: grab again shortly after, if the ask is still open and the field isn't
+    // already the focused element (refocusing an already-focused field leaves the caret where it is).
+    setTimeout(() => {
+      if (!ask) return;
+      const focused = document.activeElement;
+      if (ask.bar ? focused?.classList?.contains('ab-text') : focused === field) return;
+      typing(true);
+      if (ask.bar) bar.focus(); else field.focus();
+    }, 350);
+    ask?.h.focus(true);
+  };
   // Enter sends and Esc closes, in the bubble's hidden input and in the field (where Shift+Enter adds a line).
   const askKey = (e, text, lines = false) => {
     if (e.key === 'Enter' && !e.isComposing && !(lines && e.shiftKey)) { e.preventDefault(); finishAsk(text); }

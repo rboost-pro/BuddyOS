@@ -362,6 +362,22 @@ fn set_typing(app: AppHandle, window: WebviewWindow, on: bool) {
     }
     let _ = was;
     if on {
+        // Windows: opened from a hotkey tap or a second launch while another app has the foreground, a plain
+        // set_focus is denied by the foreground lock and keystrokes keep going to that app. A synthetic Alt
+        // tap first (the classic trick) grants this process foreground rights, then the overlay can take it.
+        #[cfg(target_os = "windows")]
+        if let Ok(h) = window.hwnd() {
+            #[link(name = "user32")]
+            extern "system" {
+                fn keybd_event(vk: u8, scan: u8, flags: u32, extra: usize);
+                fn SetForegroundWindow(hwnd: isize) -> i32;
+            }
+            unsafe {
+                keybd_event(0x12, 0, 0, 0); // VK_MENU down
+                keybd_event(0x12, 0, 2, 0); // VK_MENU up (KEYEVENTF_KEYUP)
+                SetForegroundWindow(h.0 as isize);
+            }
+        }
         let _ = window.set_focus();
         #[cfg(target_os = "linux")]
         if !linux::unmanaged_overlay() {

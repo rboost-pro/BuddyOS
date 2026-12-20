@@ -58,8 +58,8 @@ import { createSecrets, retryLoad, runInput } from './secrets.mjs';
 import { showTrayIcon } from './wintray.mjs';
 import { createActivity } from './activity.mjs';
 import { canCircle, canSnap, cleanMics, talkChords, hasHands, hasHotkeys, hasVoice, hasWakeWord, linuxSession, micTrouble, needsVoiceModel, platformLine, samePair, seesPointer, writeChord, writeChords } from './platform.mjs';
-import { openAuth, accountKeys, fallbackModel, keyCards, keyKinds, seesImages, signInCards } from './providers.mjs';
-import { OLLAMA, connectLocal, contextNote, downNote, forgetLocal, isSmallModel, newServer, noModelsNote, serverFor, serverList, syncLocal as syncServers, withWindow } from './local.mjs';
+import { openAuth, accountKeys, capabilitiesOf, fallbackModel, keyCards, keyKinds, seesImages, signInCards } from './providers.mjs';
+import { OLLAMA, connectLocal, contextNote, downNote, forgetLocal, isSmallModel, newServer, noModelsNote, noVisionNote, serverFor, serverList, syncLocal as syncServers, withWindow } from './local.mjs';
 import { activityLogs, buildReport, redact, reportDir, reportName, reveal, run, scrubConfig, tail } from './diagnostics.mjs';
 import { detailsText, explain } from './errors.mjs';
 import { aboutRoamies } from './about.mjs';
@@ -455,29 +455,37 @@ async function measureLocal(id) {
   if (note) { say(note, 'concerned'); panelNote(note, true); }
 }
 const HOW_TO_GET = { ollama: ' Open it (get it at ollama.com), then try again.', lmstudio: ' Open it (get it at lmstudio.ai), turn on its server (Developer → Start Server), then try again.' };
-const connectedNote = (s, r) => (r.models.length ? `${s.label} is connected: ${r.models.length} model${r.models.length === 1 ? '' : 's'} that can see your screen.`
-  : `${s.label} is connected, but I can't talk through any of its models yet. ${noModelsNote(s, r.all)}${r.text ? ` ${r.text === 1 ? 'Its model' : `Its ${r.text} models`} can still be subagents (Model → Subagents).` : ''}`);
+// Connected means its models can hold a conversation; seeing the screen is a separate capability, said plainly
+// when none of them has it (they can still chat, and tool-capable ones can still be subagents).
+const connectedNote = (s, r) => {
+  const chat = r.chat?.length ?? 0;
+  if (!chat) return `${s.label} is connected, but it isn't serving any chat models. ${noModelsNote(s, r.all)}`;
+  const held = `${chat} model${chat === 1 ? '' : 's'} I can talk with`;
+  const sight = r.models.length ? `${r.models.length} of them can also see your screen` : noVisionNote(s);
+  const subs = r.text ? ` ${r.text === 1 ? 'Its tool-capable model' : `Its ${r.text} tool-capable models`} without vision can still be subagents (Model → Subagents).` : '';
+  return `${s.label} is connected: ${held}; ${sight}.${subs}`;
+};
 async function connectServer(id) {
   const s = servers().find((x) => x.id === id);
   if (!s) return;
-  const r = await connectLocal(auth, s, { save: true, windows: local.windows }).catch(() => ({ ok: false, models: [], all: 0 }));
+  const r = await connectLocal(auth, s, { save: true, windows: local.windows }).catch(() => ({ ok: false, models: [], chat: [], text: 0, all: 0 }));
   if (!r.ok) return panelNote(`${downNote(s, r.reason)}${/rejected/.test(r.reason ?? '') ? '' : HOW_TO_GET[s.id] ?? ' Start it, then try again.'}`, true);
   local.status.set(s.id, r);
   await refreshAuth(); ensureModel(); menu();
-  panelNote(connectedNote(s, r), !r.models.length);
+  panelNote(connectedNote(s, r), !(r.chat?.length));
 }
 // The Add a server form: saved only once the server answers, with its key (if any) in auth.json.
 async function addServer({ label, baseUrl, key, images }) {
   const made = newServer(config.localServers, { label, baseUrl, images });
   if (made.error) return panelNote(made.error, true);
   const s = serverList([made.server]).at(-1);
-  const r = await connectLocal(auth, s, { save: true, apiKey: key || undefined, windows: local.windows }).catch(() => ({ ok: false, models: [], all: 0 }));
+  const r = await connectLocal(auth, s, { save: true, apiKey: key || undefined, windows: local.windows }).catch(() => ({ ok: false, models: [], chat: [], text: 0, all: 0 }));
   if (!r.ok) return panelNote(/rejected/.test(r.reason ?? '') ? `${s.label} rejected that key. Check it and try again.` : `I couldn't reach ${s.baseUrl}. Check the address and that the server is running, then try again.`, true);
   config.localServers = [...(Array.isArray(config.localServers) ? config.localServers : []), made.server]; saveConfig();
   local.status.set(s.id, r);
   logLine('local_server', { kind: 'add', models: r.models.length, all: r.all });
   await refreshAuth(); ensureModel(); menu();
-  panelNote(connectedNote(s, r), !r.models.length);
+  panelNote(connectedNote(s, r), !(r.chat?.length));
 }
 async function removeServer(id) {
   const s = servers().find((x) => x.id === id);
@@ -493,12 +501,15 @@ async function removeServer(id) {
   agent = null; menu();
   panelNote(`${s.label} is ${s.custom ? 'removed' : 'disconnected'}.`);
 }
+// Capabilities are independent (providers.mjs): signed-in + listed + a usable key makes a model chat-eligible.
+// Tools and vision are checked per operation, never as a gate on conversation: a model that explicitly refuses
+// tools chats with no tools offered, and a picture is only sent to a model that reports vision (prompt()).
 // Some models run on only one kind of key (Kimi K2.8 Preview on a Kimi Code plan key, MiMo UltraSpeed on API Credits).
-const canRun = (p, id) => !!signedIn.get(p) && seesImages(p, id) && getAuthStorageKeys(p, id).some((k) => k === p || storedKeys.has(k));
+const canChatModel = (p, id) => !!signedIn.get(p) && getModelsForProvider(p).some((m) => m.id === id) && getAuthStorageKeys(p, id).some((k) => k === p || storedKeys.has(k));
+const canRun = canChatModel;
 const runnable = (p) => getModelsForProvider(p).filter((m) => canRun(p, m.id));
-// Subagents may run on a model that can't see images: they work from a written brief, and pictures are left out.
-const canRunText = (p, id) => !!signedIn.get(p) && getModelsForProvider(p).some((m) => m.id === id) && getAuthStorageKeys(p, id).some((k) => k === p || storedKeys.has(k));
-const textOnly = (p) => getModelsForProvider(p).filter((m) => !seesImages(p, m.id) && canRunText(p, m.id));
+// Tool-dependent work (background agents, subagents) needs actual tool support; only an explicit refusal counts.
+const canToolsModel = (p, id) => canChatModel(p, id) && capabilitiesOf(p, id)?.tools === true;
 function ensureModel() {
   if (config.provider && getModel(config.model) && canRun(config.provider, config.model)) return true;
   // A local model stays picked while its server is closed; the request says to open it.
@@ -528,7 +539,8 @@ let retryNext = null;
 const crewNow = () => (config.subagents ? activeCrew(config.crew, crewSpec, hybridActive() ? config.heavy : null) : []);
 const hybridActive = () => !!config.hybrid && hybridOn(config.heavy);
 const runnableSpec = (p, id) => canRun(p, id) || (p === 'local' && !!signedIn.get('local') && !!parseLocalModelId(id ?? ''));
-const crewSpec = (p, id) => runnableSpec(p, id) || canRunText(p, id);
+// Subagents run tools from a written brief and never see pictures, so tool support is the requirement here.
+const crewSpec = (p, id) => canToolsModel(p, id) || (p === 'local' && !!signedIn.get('local') && !!parseLocalModelId(id ?? '') && capabilitiesOf(p, id)?.tools !== false);
 const modelName = (id) => getModel(id)?.name ?? id;
 const pickOf = (provider, model, slot) => ({ provider, model, spec: `${provider}:${model}`, slot });
 const defaultSpecPick = () => { const d = defaultPick ?? { provider: config.provider, model: config.model }; return pickOf(d.provider, d.model, 'default'); };
@@ -966,6 +978,7 @@ async function agentModel(override) {
   const m = getModel(model), c = cc ? {} : await credsFor(provider, model).catch(() => ({}));
   return {
     provider, model, route: cc ? 'claude-code' : 'api', cc: cc ?? undefined, images: !!cc || seesImages(provider, model),
+    tools: !!cc || capabilitiesOf(provider, model)?.tools !== false,
     thinking: thinkingFor(slot, provider, model),
     baseUrl: c.baseUrl, modelInfo: provider === 'local' ? m : undefined, budget: Math.round(getContextWindow(model, { provider }) * 0.6),
   };
@@ -983,24 +996,41 @@ function thinkingFor(slot, provider, model) {
   if (!supported.length) return setting === 'off' ? undefined : (setting || CHAT_THINKING) ?? undefined;
   return resolveEffort(setting, supported, CHAT_THINKING) ?? undefined;
 }
+// Tools whose result is a picture: only a model that reports vision may be given them (others would hard-fail).
+const VISION_TOOLS = new Set(['take_screenshot', 'see_photo']);
+const NO_VISION_NOTE = '[A picture was here; this model can\'t see images, so it was left out. Look again with a model that can see images if the picture matters.]';
 function makeAgent(cc) {
   const m = getModel(config.model);
   controller = new AbortController();
   const prior = forProvider(session?.messages ?? [], session?.provider, config.provider);
   if (session) { session.provider = config.provider; session.model = config.model; }
   agentRoute = cc ? 'claude-code' : 'api';
+  // Per-operation capabilities, honestly applied: no tool support offered to a model that refuses tools
+  // (sending them is a hard 400 from Ollama), no picture-returning tools to one without vision, and Claude
+  // Code keeps its own tool set. Unknown (catalog) models keep the full set, as before.
+  const caps = capabilitiesOf(config.provider, config.model);
+  let toolList = config.lite ? tools.filter((t) => LITE_TOOLS.has(t.name)) : tools;
+  if (!cc && caps) {
+    if (!caps.tools) toolList = [];
+    else if (!caps.images) toolList = toolList.filter((t) => !VISION_TOOLS.has(t.name));
+  }
+  const stripPics = (msgs) => msgs.map((msg) => {
+    const parts = (c) => Array.isArray(c) ? c.map((x) => (x?.type === 'image' ? { type: 'text', text: NO_VISION_NOTE } : x)) : c;
+    if (msg.role === 'tool') return { ...msg, content: msg.content.map((r) => ({ ...r, content: parts(r.content) })) };
+    return Array.isArray(msg.content) ? { ...msg, content: parts(msg.content) } : msg;
+  });
   const common = {
     model: config.model,
     system: system(),
     priorMessages: prior,
-    tools: config.lite ? tools.filter((t) => LITE_TOOLS.has(t.name)) : tools,
+    tools: toolList,
     maxTurns: config.lite ? LITE_TURNS : 24,
     transformContext: (msgs, o) => {
       const fitted = fitContext(msgs, { budgetTokens: requestBudget(), force: o?.force });
       // Fresh live block every call, on the newest user message; older copies are dropped.
       const out = withLive(fitted);
       touchFacts(lastFactIds);
-      return out;
+      return !cc && caps && !caps.images ? stripPics(out) : out;
     },
     thinking: thinkingFor(routed?.slot ?? 'default', config.provider, config.model),
     signal: controller.signal,
@@ -1495,6 +1525,12 @@ async function prompt(text, image = null, note = '', byVoice = false, news = nul
   // Told once its turn starts, however it goes: the corner and the live state still have the result, so no retries.
   desk.started(news);
   if (notReady) { endLive('not ready'); return say(notReady, 'concerned'); }
+  // A picture is only sent to a model that reports vision; sending one to a text model hard-fails at the provider.
+  if (image && agentRoute !== 'claude-code' && !seesImages(config.provider, config.model)) {
+    endLive('no vision');
+    logLine('no_vision', { model: config.model });
+    return say(`I can't look at that picture with ${getModel(config.model)?.name ?? 'this model'}: it can't see images. Pick a model that can see images on the Model page in ${PANEL}, then ask about the area again. I can still chat and use tools that don't need pictures.`, 'concerned');
+  }
   busy = true; quiet = false; autoTurn = null;
   saidPending = true; clearTimeout(saidCap); stir();
   holdWake(true);
@@ -2358,15 +2394,18 @@ function panelState() {
         signedIn: !!oauthOn.get(p), keySaved: !!meta && apiKeyStorageKeys(p).some((k) => storedKeys.has(k)),
         // Kimi and Xiaomi: which kind of key is being added (plan or pay-per-token).
         kinds: meta && keyKinds(meta).length > 1 ? keyKinds(meta).map(([id, label, billing]) => ({ id, label, billing })) : null,
-        models: on ? runnable(p).map((mm) => ({ id: mm.id, name: mm.name, levels: mm.supportsThinking ? levelsOf(p, mm.id) : [] })) : [],
-        textModels: on ? textOnly(p).map((mm) => ({ id: mm.id, name: mm.name, levels: mm.supportsThinking ? levelsOf(p, mm.id) : [] })) : [],
+        // Every chat-eligible model is pickable for the conversation, flags included so the panel can say
+        // which ones can't see images or use tools; textModels stays for the pickers' second group (now empty:
+        // tool-capable subagent models are already in `models`, and no-tool models can't run a subagent).
+        models: on ? runnable(p).map((mm) => ({ id: mm.id, name: mm.name, levels: mm.supportsThinking ? levelsOf(p, mm.id) : [], images: !!mm.supportsImages, tools: mm.supportsTools !== false })) : [],
+        textModels: [],
       };
     }),
     // The Model page's local rows: each server, connected or not, and why its models aren't in the menu.
     localServers: servers().map((x) => {
       const on = storedKeys.has(`local:${x.id}`), r = local.status.get(x.id);
       return { id: x.id, label: x.label, custom: !!x.custom, baseUrl: x.custom ? x.baseUrl : null, images: !!x.supportsImages, on,
-        note: !on || !r ? '' : !r.ok ? downNote(x, r.reason) : r.models.length ? '' : noModelsNote(x, r.all, true) };
+        note: !on || !r ? '' : !r.ok ? downNote(x, r.reason) : !(r.chat?.length) ? noModelsNote(x, r.all, true) : r.models.length ? '' : noVisionNote(x, true) };
     }),
     loggingIn,
     recent: activity.recent, recentActivity: config.recentActivity !== false,

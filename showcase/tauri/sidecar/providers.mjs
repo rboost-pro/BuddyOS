@@ -14,8 +14,25 @@ export function openAuth(file) {
   return auth;
 }
 
-/** Roamies reads screenshots, so a model that can't see images is never offered, picked or kept. */
+/** Roamies reads screenshots, but only a turn that actually carries a picture needs a model that sees images. */
 export const seesImages = (provider, id) => !!getModelsForProvider(provider).find((m) => m.id === id)?.supportsImages;
+
+/** The registry entry for a model, or undefined when the provider doesn't list it. */
+export const modelEntry = (provider, id) => getModelsForProvider(provider).find((m) => m.id === id);
+
+/**
+ * A model's capabilities as three independent facts, never falsified from each other:
+ * chat (it is a listed chat model), tools (it may be given tools: only an explicit `supportsTools: false`
+ * refuses them — catalog entries omit the field and do use tools), images (it may be sent pictures).
+ */
+export const capabilitiesOf = (provider, id) => {
+  const m = modelEntry(provider, id);
+  if (!m) return null;
+  return { chat: true, tools: m.supportsTools !== false, images: m.supportsImages === true };
+};
+export const canChatWith = (provider, id) => !!modelEntry(provider, id);
+export const canUseTools = (provider, id) => capabilitiesOf(provider, id)?.tools === true;
+export const canSeeImagesWith = seesImages;
 
 /** The first of `prefer` that can run, else the first runnable model. prefer starts with the one last picked on the
  * provider, so signing out and back in (or a model that's briefly unavailable) doesn't drop it for the fast one (#94). */

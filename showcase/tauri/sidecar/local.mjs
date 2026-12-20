@@ -19,18 +19,35 @@ export const withWindow = (info, contextWindow) => ({ ...info, contextWindow, ma
 
 // A server the user added that doesn't say a model's window (hosted APIs like NVIDIA NIM list only ids) gets Roamies'
 // minimum, not gg-core's 4k guess: fitted to half of 4k, every earlier turn was dropped (#150).
-/** Models that use tools, seeing images or not: those that don't can still be subagents. `windows`: measured contexts by id. */
-export const toolModels = (probes, windows = new Map()) => probes.filter((p) => p.reachable).flatMap((p) => p.models
-  .filter((m) => m.supportsTools)
+const mapped = (probes, windows = new Map()) => probes.filter((p) => p.reachable).flatMap((p) => p.models
   .map((m) => {
-    const info = toModelInfo(m, p.endpoint);
+    // toModelInfo drops supportsTools; put the probe's declared flag back (only when it declared one), so an
+    // explicit "no tools" survives registration instead of being read as capable later.
+    const declared = toModelInfo(m, p.endpoint);
+    const info = typeof m.supportsTools === 'boolean' ? { ...declared, supportsTools: m.supportsTools } : declared;
     if (m.contextWindowKnown) return info;
     if (windows.has(info.id)) return withWindow(info, windows.get(info.id));
     return p.endpoint.custom ? withWindow(info, MIN_CONTEXT) : info;
   }));
 
-/** Models Roamies can talk through: it reads screenshots and drives tools, so both are needed. */
-export const localModels = (probes, windows = new Map()) => toolModels(probes, windows).filter((m) => m.supportsImages);
+/** Every chat model a reachable server serves, capability flags as reported (never upgraded). `windows`: measured contexts by id. */
+export const chatModels = (probes, windows = new Map()) => mapped(probes, windows);
+
+/** The subset that can be given tools (subagents included: they work from a written brief, pictures left out). Only an explicit refusal excludes. */
+export const toolModels = (probes, windows = new Map()) => chatModels(probes, windows).filter((m) => m.supportsTools !== false);
+
+/** The subset that can be sent pictures. */
+export const visionModels = (probes, windows = new Map()) => chatModels(probes, windows).filter((m) => m.supportsImages === true);
+
+/** Models that both use tools and see images: the full desktop-companion set, not a gate on conversation. */
+export const visionToolModels = (probes, windows = new Map()) => toolModels(probes, windows).filter((m) => m.supportsImages === true);
+
+/**
+ * Models Roamies can hold a conversation with: every chat model a server serves. Text, tools and vision are
+ * separate capabilities checked per operation (a text-only model chats, a tool model without vision works
+ * without pictures, a picture is only sent to a model that reports vision), so none of them gates this list.
+ */
+export const localModels = (probes, windows = new Map()) => chatModels(probes, windows);
 
 const okServer = (s) => s && typeof s === 'object' && typeof s.id === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(s.id)
   && !BUILT_IN.some((b) => b.id === s.id) && typeof s.label === 'string' && typeof s.baseUrl === 'string';
@@ -82,20 +99,24 @@ const onServer = (id) => (m) => m.provider === 'local' && parseLocalModelId(m.id
 export const forgetLocal = (id) => clearRuntimeModels(onServer(id));
 
 /**
- * Asks one server what it serves and registers its models that use tools (text-only ones are for subagents), leaving
- * other servers' alone. `save`: also store its `local:<id>` credential, with `apiKey` (only when it answered).
- * → { ok, reason, models, text, all }: `models` can also see images, `text` counts those that can't (subagents only),
- * `all` counts every chat model.
+ * Asks one server what it serves and registers every chat model it serves, flags as reported, leaving other
+ * servers' alone: a model that can't use tools chats without tools, one without vision works without pictures,
+ * and only an operation needing a capability checks for it. `save`: also store its `local:<id>` credential,
+ * with `apiKey` (only when it answered).
+ * → { ok, reason, models, chat, text, all }: `models` are the ones with both tools and vision, `chat` is every
+ * model that can converse, `text` counts tool-capable models that can't see images (subagents included),
+ * `all` counts every chat model the server listed.
  */
 export async function connectLocal(auth, server, { save = false, apiKey, windows, probe = probeEndpoint } = {}) {
   const key = apiKey || await storedKey(auth, server.id);
   const p = await probe(key ? { ...server, apiKey: key } : server, { timeoutMs: 1500 });
-  if (!p.reachable) return { ok: false, reason: p.reason ?? 'not running', models: [], all: 0 };
-  const usable = toolModels([p], windows), models = usable.filter((m) => m.supportsImages);
+  if (!p.reachable) return { ok: false, reason: p.reason ?? 'not running', models: [], chat: [], text: 0, all: 0 };
+  const chat = chatModels([p], windows), models = chat.filter((m) => m.supportsTools !== false && m.supportsImages === true);
+  const text = chat.filter((m) => m.supportsTools !== false && m.supportsImages !== true).length;
   clearRuntimeModels(onServer(server.id));
-  registerRuntimeModels(usable);
+  registerRuntimeModels(chat);
   if (save) await auth.setLocalEndpoint(server.id, server.baseUrl, key);
-  return { ok: true, models, text: usable.length - models.length, all: p.models.length };
+  return { ok: true, models, chat, text, all: p.models.length };
 }
 
 /** Refreshes every connected server at once; the models of servers not connected leave the menu. → Map id → result. */
@@ -103,18 +124,26 @@ export async function syncLocal(auth, servers, { windows, probe } = {}) {
   const on = [];
   for (const s of servers) if (await auth.hasCredentials(localAuthStorageKey(s.id)).catch(() => false)) on.push(s);
   clearRuntimeModels((m) => m.provider === 'local' && !on.some((s) => onServer(s.id)(m)));
-  const results = await Promise.all(on.map((s) => connectLocal(auth, s, { windows, probe }).catch(() => ({ ok: false, models: [], all: 0 }))));
+  const results = await Promise.all(on.map((s) => connectLocal(auth, s, { windows, probe }).catch(() => ({ ok: false, models: [], chat: [], text: 0, all: 0 }))));
   return new Map(on.map((s, i) => [s.id, results[i]]));
 }
 
-/** What to say when a server is connected but none of its models can be used. `short`: one line, for its row. */
+/** What to say when a server is connected but serves no model that can hold a conversation. `short`: one line, for its row. */
 export function noModelsNote(server, all, short = false) {
+  if (short) return 'No chat models served.';
+  if (server.id === 'ollama') return "Ollama isn't serving any chat models. Get one with: ollama pull qwen2.5:7b";
+  if (server.id === 'lmstudio') return 'LM Studio has no chat models yet. Download one in LM Studio (Qwen2.5 7B is a good start).';
+  return `${server.label} isn't serving any chat models.`;
+}
+
+/** What to say when a server's models can chat but none can see images, so screen pictures stay out of reach. */
+export function noVisionNote(server, short = false) {
   if (short) return server.id === 'ollama' ? 'None can see images. Try: ollama pull qwen3-vl:8b'
     : server.id === 'lmstudio' ? 'None can see images. Get Qwen3-VL 8B in LM Studio.'
-    : all ? 'None marked as seeing images. Re-add to change.' : 'No models served.';
-  if (server.id === 'ollama') return "None of Ollama's models can see images. Get one with: ollama pull qwen3-vl:8b";
-  if (server.id === 'lmstudio') return all ? 'None of the models in LM Studio can see images. Download a vision model in LM Studio (Qwen3-VL 8B is a good start).' : 'LM Studio has no models yet. Download a vision model in LM Studio (Qwen3-VL 8B is a good start).';
-  return all ? `${server.label} didn't say its models can see images. If they can, remove it and add it again with "Its models can see images" on.` : `${server.label} isn't serving any models.`;
+    : 'None marked as seeing images. Re-add to change.';
+  if (server.id === 'ollama') return "None of Ollama's models can see images, so I can't look at your screen with them. Get one with: ollama pull qwen3-vl:8b";
+  if (server.id === 'lmstudio') return 'None of the models in LM Studio can see images, so I can\'t look at your screen with them. Download a vision model in LM Studio (Qwen3-VL 8B is a good start).';
+  return `${server.label}'s models didn't say they can see images, so I can't look at the screen with them. If they can, remove it and add it again with "Its models can see images" on.`;
 }
 
 /** Why a server that's connected isn't answering, in plain words. */

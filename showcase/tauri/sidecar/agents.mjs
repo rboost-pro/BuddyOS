@@ -305,6 +305,9 @@ export function createAgents({ fork, ui, config, root, userName = 'The user', ru
     if (returns != null && !RETURNS.includes(returns)) throw new Error(`returns must be one of ${RETURNS.join(', ')}.`);
     if (!String(brief ?? '').trim()) throw new Error('The brief is empty: say everything the agent needs, it sees none of this conversation.');
     const md = await config.model(sub ? { spec: sub.spec, slot: sub.slot } : modelName ? String(modelName) : undefined); // a model they named for it, else the usual
+    // A background agent lives on tools (files, commands, finish): a model that refuses tools can't run one.
+    // Vision is not required — pictures go as files — but tools are. `tools` absent (older callers/tests) is allowed.
+    if (md.tools === false) throw new Error(`That model (${md.model}) can't use tools, and a background agent needs tools to work and to report back. Pick a tool-capable model for agents, or I'll do this here myself.`);
     // What they said this turn, verbatim (sidekick.mjs); a scheduled run belongs to no turn.
     const words = scheduled ? '' : String(config.userWords?.() ?? '').trim();
     const cap = md.provider === 'local' ? LIMITS.local : LIMITS.running, busy = running().length;

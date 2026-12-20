@@ -45,8 +45,8 @@ console.log('askbar tests: passed');
 {
   const node = () => {
     const on = {}, cls = new Set();
-    return { on, style: {}, classList: { add: (...c) => c.forEach((x) => cls.add(x)), remove: (...c) => c.forEach((x) => cls.delete(x)), has: (c) => cls.has(c) },
-      addEventListener: (t, f) => { on[t] = f; }, setAttribute() {}, append() {}, appendChild() {},
+    return { on, attrs: {}, style: {}, classList: { add: (...c) => c.forEach((x) => cls.add(x)), remove: (...c) => c.forEach((x) => cls.delete(x)), has: (c) => cls.has(c) },
+      addEventListener: (t, f) => { on[t] = f; }, setAttribute(k, v) { this.attrs[k] = v; }, append() {}, appendChild() {},
       focus() {}, blur() {}, select() { this.selected = true; }, offsetWidth: 320, offsetHeight: 38, scrollHeight: 18, value: '' };
   };
   const made = [];
@@ -56,13 +56,20 @@ console.log('askbar tests: passed');
   vm.runInNewContext(fs.readFileSync(new URL('../../../roamies/ask-bar.js', import.meta.url), 'utf8'),
     { window: w, Math, document, performance: { now: () => now }, innerWidth: 1440, innerHeight: 900 });
   const bar = w.Roamie.askBar;
-  let left = 0;
-  const open = (o = {}) => bar.open({ ...o, onLeft: () => { left++; bar.close(); } });
+  let left = 0, pressed = 0;
+  const open = (o = {}) => bar.open({ ...o, onPress: () => { pressed++; }, onLeft: () => { left++; bar.close(); } });
   open();
   const ta = made.find((n) => 'rows' in n);
   const el = made.find((n) => n.className === 'ab');
+  assert.equal(ta.attrs['aria-label'], 'Message for BuddyOS', 'the field carries an accessible name even without a host label');
   ta.value = 'draft of a long question';
+  // A blur inside the opening grace (the window still becoming the key window) re-asks for the keys; it does not close.
   now = 1000; ta.on.blur();
+  assert.equal(left, 0, 'stray blur while opening does not leave the ask');
+  assert.equal(bar.isOpen, true, 'and the field stays open');
+  assert.ok(pressed >= 1, 'focus is re-requested');
+  // A blur after the grace is a real click-away: closes, draft kept.
+  now = 2000; ta.on.blur();
   assert.equal(left, 1, 'clicking away leaves the ask');
   assert.equal(bar.isOpen, false, 'and the field closes');
   assert.ok(!el.classList.has('on'));
@@ -71,12 +78,12 @@ console.log('askbar tests: passed');
   assert.ok(ta.selected, 'selected, so typing replaces it');
   bar.close(); ta.selected = false;
   open(); assert.equal(bar.value, '', 'closed on purpose (Esc or sent): the draft is gone');
-  ta.value = 'kept'; now = 2000; ta.on.blur();
+  ta.value = 'kept'; now = 4500; ta.on.blur();
   open({ value: 'Connect my ' }); bar.focus();
   assert.equal(bar.value, 'Connect my ', 'a prefilled open wins over a draft');
   assert.ok(!ta.selected);
   bar.close();
-  open(); ta.value = '   '; now = 3000; ta.on.blur();
+  open(); ta.value = '   '; now = 7000; ta.on.blur();
   open(); assert.equal(bar.value, '', 'nothing but spaces is not kept');
   console.log('askbar click-away tests: passed');
 }

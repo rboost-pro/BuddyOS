@@ -73,6 +73,13 @@
 
   // ---------- the mini agent ----------
   const PAL = [[4, 16, 18], [14, 92, 96], [40, 196, 184], [120, 255, 226], [230, 255, 250]].map((c) => `rgb(${c.join(',')})`);
+  // Personality theme: minis and file icons follow it (icons are cached SVG, so they re-render per theme).
+  R.onTheme?.((t) => {
+    const hexOf = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+    INK.k = hexOf(t.pal[0]); INK.d = hexOf(t.pal[1]); INK.m = hexOf(t.pal[2]); INK.a = hexOf(t.pal[3]); INK.h = hexOf(t.pal[4]);
+    t.pal.forEach((c, i) => { PAL[i] = `rgb(${c.join(',')})`; });
+    icons.clear();
+  });
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ease = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);

@@ -1906,7 +1906,9 @@ function setLook(l) {
   const was = config.look ?? 'classic', changed = l !== was;
   // The old look's replies stay in the history: the live state tells the new one it isn't them (looknote.mjs).
   if (changed && session?.messages.length) { session.looks = lookSeen(session.looks, was); saveSession(session); }
-  config.look = l; saveConfig();
+  // Personality and look are one choice (personalities.mjs): saving only the look left the old personality
+  // to win at startup, silently reverting the visual (and desyncing name/prompt from the avatar).
+  config.look = l; config.personality = l; saveConfig();
   agentStale = true; // its name is in the prompt
   // Each look has its own voice with every service.
   if (tts().id === 'fish') speech.setVoice(lookVoice());
@@ -2343,7 +2345,7 @@ function menu() {
     { id: 'diagnostics', label: 'Save Diagnostics…', enabled: !diagnosing },
     ...(update.available ? [{ sep: true }, { id: 'install_update', label: update.page ? `Get Roamies ${update.available}…` : update.installing ? `Installing ${update.available}…` : `Install Update ${update.available} and Restart`, enabled: !update.installing }] : []),
     { sep: true },
-    { id: 'quit', label: 'Quit Roamies' },
+    { id: 'quit', label: 'Quit BuddyOS' },
   ];
   send({ type: 'menu', items });
   panel();

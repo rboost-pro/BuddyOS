@@ -25,14 +25,14 @@
     create(env) {
       const { clamp, rand } = Roamie;
       const S = (n) => Roamie.sfx?.play(n);
-      const PAL = o.pal, L = PAL.length - 1;
+      let PAL = o.pal; const L = PAL.length - 1;
       const { n: PN, t: PT } = PATTERNS[o.pattern ?? 'bayer4'], PM = PN - 1;
       // The dither pattern is pinned to the screen, or to the body while it follows the cursor (tox, toy: its cell),
       // so the shading doesn't crawl across it as it moves.
       let tox = 0, toy = 0;
       const th = (gx, gy) => PT[((gy - toy) & PM) * PN + ((gx - tox) & PM)];
       const K = o.matrix ? 4 : 1;
-      const GAP = PAL[0].map((c) => (c * 0.7) | 0);
+      let GAP = PAL[0].map((c) => (c * 0.7) | 0);
       const SCAN = o.scan ?? 1;
       const m = new Roamie.Mover(env, { speed: o.speed ?? 95, accel: 2.4 });
       const face = new Roamie.Face();
@@ -51,6 +51,11 @@
       const drawn = (l) => (l === 'friday' ? Roamie.friday : (l === 'ultron' || l === 'ultren') ? Roamie.ultron : Roamie.jarvis);
       const pickLook = (l) => (l === 'friday' ? 'friday' : (l === 'ultron' || l === 'ultren') ? 'ultron' : 'jarvis');
       let look = pickLook(typeof location !== 'undefined' ? new URLSearchParams(location.search).get('look') : null);
+      // Per-personality LED palette (theme.js): this instance's dots follow its own look, so the panel's
+      // look tiles each render in their own colours without flipping the page theme. All palettes are
+      // 5 entries, so L above never changes.
+      const applyPal = (l) => { const t = Roamie.THEMES?.[pickLook(l)]; if (t?.pal?.length === L + 1) { PAL = t.pal; GAP = PAL[0].map((c) => (c * 0.7) | 0); } };
+      applyPal(look);
       const jst = { spin: 0, dt: 0.016 };
       // Each hand springs to its pose in the body's own space (o: its offset from the body), so it moves with the body
       // however fast that goes, and only eases between poses. x, y: where that puts it now.
@@ -582,7 +587,7 @@
         ghost: () => !!plug?.ghost?.(),
         morph,
         get look() { return look; },
-        setLook(l) { look = pickLook(l); jst.spin = 0; jst.tail = null; },
+        setLook(l) { look = pickLook(l); applyPal(look); jst.spin = 0; jst.tail = null; },
         resize(env) {
           lastEnv = env;
           const S = Roamie.unit(env);

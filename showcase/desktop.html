@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Roamies on the desktop</title>
+<title>BuddyOS on the desktop</title>
 <style>
   /* Bubble and research-card text (the setup guide's body font). */
   @font-face { font-family: "Martian Mono"; src: url("onboarding/fonts/martian-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
@@ -27,6 +27,8 @@
 /* Headings on drawn cards and tickets. */
   @font-face { font-family: "Doto"; src: url("onboarding/fonts/doto.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  /* Personality theme defaults (JARVIS; theme.js overrides these inline on switch). */
+  :root { --bg: #051214; --panel: #071a1c; --ink: #e8fffa; --ink-2: #b4d8d1; --ink-3: #8ab8b0; --accent: #78ffe2; --accent-hi: #e6fffa; --accent-lo: #28c4b8; --accent-ink: #032722; --line: #1d4a48; --line-hi: #2f7c74; --line-hot: #4fbfa9; }
   /* Sized and moved by core.js to cover just what's drawn. */
   canvas { position: fixed; left: 0; top: 0; display: block; cursor: grab; touch-action: none; transform-origin: 0 0; will-change: transform;
     /* Never selectable: a stray triple-click or Select All tints a selected canvas solid grey over its whole box. */
@@ -35,8 +37,9 @@
 </style>
 </head>
 <body>
-<canvas id="stage" aria-label="Roamies roaming the desktop"></canvas>
+<canvas id="stage" aria-label="BuddyOS on the desktop"></canvas>
 <script src="roamies/core.js"></script>
+<script src="roamies/theme.js"></script>
 <script src="roamies/markdown.js"></script>
 <script src="roamies/sfx.js"></script>
 <script src="roamies/voice-out.js"></script>

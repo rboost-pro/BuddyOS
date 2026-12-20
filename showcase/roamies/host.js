@@ -101,9 +101,17 @@
 
   let ask = null;
   const bar = Roamie.askBar;
+  // Diagnostic stages for the Ask interaction (sidecar logs them by ask id; lengths only, never the text):
+  // bar_opened → focused → text_entered → submitted. Absence of a stage names the stage that failed.
+  const stage = (s, chars) => { if (ask?.id) send({ type: 'ask_stage', id: ask.id, stage: s, ...(Number.isFinite(chars) ? { chars } : {}) }); };
+  const stageFocused = () => {
+    if (!ask || ask._focused) return;
+    const focused = document.activeElement;
+    if (ask.bar ? focused?.classList?.contains('ab-text') : focused === field) { ask._focused = true; stage('focused'); }
+  };
   const focusField = () => {
     typing(true);
-    setTimeout(() => (ask?.bar ? bar.focus() : field.focus()), 30);
+    setTimeout(() => { if (ask?.bar) bar.focus(); else field.focus(); stageFocused(); }, 30);
     // Windows may not hand the overlay the foreground keys on the first try when it was opened from a hotkey
     // while another app had focus: grab again shortly after, if the ask is still open and the field isn't
     // already the focused element (refocusing an already-focused field leaves the caret where it is).
@@ -113,6 +121,7 @@
       if (ask.bar ? focused?.classList?.contains('ab-text') : focused === field) return;
       typing(true);
       if (ask.bar) bar.focus(); else field.focus();
+      stageFocused();
     }, 350);
     ask?.h.focus(true);
   };
@@ -130,6 +139,7 @@
     field.blur(); field.value = '';
     typing(false);
     h.close();
+    if (id && text) send({ type: 'ask_stage', id, stage: 'submitted', chars: String(text).length });
     if (id) send({ type: 'answer', id, text });
     // A typed request: the capsule comes out now, not when the brain gets round to starting the turn.
     if (id && text && ask0?.bar && notchOn()) N().begin();
@@ -144,7 +154,9 @@
       bar.open({
         placeholder: m.prompt || m.placeholder || '', value: m.value || '', label: field.getAttribute('aria-label'), cursor,
         onKey: (e) => askKey(e, bar.value, true), onPress: focusField, onLeft: () => finishAsk(null),
+        onInput: () => { if (ask && !ask._typed) { ask._typed = true; stage('text_entered', bar.value.length); } },
       });
+      stage('bar_opened');
       focusField();
       return;
     }

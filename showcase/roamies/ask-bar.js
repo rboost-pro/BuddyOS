@@ -78,7 +78,7 @@
     const mark = document.createElement('span'); mark.className = 'ab-mark'; mark.setAttribute('aria-hidden', 'true');
     ta = document.createElement('textarea'); ta.className = 'ab-text'; ta.rows = 1; ta.dir = 'auto'; // typing Arabic or Hebrew runs right to left
     ta.autocomplete = 'off'; ta.spellcheck = false; ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('enterkeyhint', 'send');
-    ta.addEventListener('input', fit);
+    ta.addEventListener('input', () => { fit(); cb.onInput?.(); });
     ta.addEventListener('keydown', (e) => { if (on) cb.onKey?.(e); });
     ta.addEventListener('blur', () => {
       if (!on) return;
@@ -100,9 +100,9 @@
   const api = {
     get isOpen() { return on; },
     get value() { return ta ? ta.value : ''; },
-    open({ placeholder = '', value = '', label = '', cursor: c = null, onKey, onPress, onLeft } = {}) {
+    open({ placeholder = '', value = '', label = '', cursor: c = null, onKey, onPress, onLeft, onInput } = {}) {
       if (!el) build();
-      cb = { onKey, onPress, onLeft };
+      cb = { onKey, onPress, onLeft, onInput };
       const back = !value && draft;
       ta.value = back ? draft : String(value); ta.placeholder = placeholder;
       draft = '';

@@ -57,12 +57,14 @@ console.log('askbar tests: passed');
     { window: w, Math, document, performance: { now: () => now }, innerWidth: 1440, innerHeight: 900 });
   const bar = w.Roamie.askBar;
   let left = 0, pressed = 0;
-  const open = (o = {}) => bar.open({ ...o, onPress: () => { pressed++; }, onLeft: () => { left++; bar.close(); } });
+  let inputs = 0;
+  const open = (o = {}) => bar.open({ ...o, onPress: () => { pressed++; }, onInput: () => { inputs++; }, onLeft: () => { left++; bar.close(); } });
   open();
   const ta = made.find((n) => 'rows' in n);
   const el = made.find((n) => n.className === 'ab');
   assert.equal(ta.attrs['aria-label'], 'Message for BuddyOS', 'the field carries an accessible name even without a host label');
-  ta.value = 'draft of a long question';
+  ta.value = 'draft of a long question'; ta.on.input();
+  assert.equal(inputs, 1, 'typing reports the input stage to the host (diagnostics, no content logged there)');
   // A blur inside the opening grace (the window still becoming the key window) re-asks for the keys; it does not close.
   now = 1000; ta.on.blur();
   assert.equal(left, 0, 'stray blur while opening does not leave the ask');

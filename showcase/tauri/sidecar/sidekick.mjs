@@ -1578,7 +1578,7 @@ async function prompt(text, image = null, note = '', byVoice = false, news = nul
     });
     const turn = nextTurn();
     requestNo = turn;
-    logLine('request', { turn, model: config.model, chars: text.length, image: !!image, session: session?.id });
+    logLine('request', { turn, model: config.model, chars: text.length, image: !!image, session: session?.id, ...(lastAskId ? { ask: lastAskId } : {}) }); lastAskId = null;
     const use = { t: Date.now(), model: config.model, calls: 0, tools: 0, in: 0, cacheRead: 0, cacheWrite: 0, out: 0 };
     learn = { ok: 0, bad: 0, saved: false }; // for the skill pass: tools that worked, ones that failed
     const soon = frontSoon; frontSoon = null;
@@ -1752,6 +1752,7 @@ const stallMessage = () => `${PROVIDER_LABELS[config.provider] ?? 'The AI'} stop
 
 // ---------- asking the user (input bubble in the overlay) ----------
 let askSeq = 0;
+let lastAskId = null; // the ask id a typed answer arrived with, for the request log's correlation
 const pending = new Map();
 let askQueued = null;
 function ask(opts, signal) {
@@ -3052,7 +3053,12 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     addServer({ label: m.label.slice(0, 200), baseUrl: m.baseUrl.slice(0, 500), key: typeof m.key === 'string' ? m.key.trim().slice(0, 1000) : '', images: m.images === true }).catch((e) => console.error('add server', e));
   } else if (m.type === 'panel_fishvoice' && typeof m.id === 'string') setFishVoice(m.id.slice(0, 300));
   else if ((m.type === 'panel_fishkey' || m.type === 'panel_geminikey') && typeof m.key === 'string') voiceKeyLogin({ provider: m.type === 'panel_geminikey' ? 'gemini' : 'fish', given: m.key.slice(0, 1000), note: panelNote }).catch((e) => console.error('voice key', e));
-  else if (m.type === 'answer') { pending.get(m.id)?.(m.text ?? null); pending.delete(m.id); }
+  else if (m.type === 'ask_stage') {
+    // Ask-bar diagnostics (host.js): which stage of the desktop interaction happened, by ask id, lengths only.
+    const stages = ['bar_opened', 'focused', 'text_entered', 'submitted'];
+    if (stages.includes(m.stage)) logLine('ask_stage', { stage: m.stage, id: String(m.id ?? '').slice(0, 20), ...(Number.isFinite(m.chars) ? { chars: Math.max(0, Math.min(100000, Math.round(m.chars))) } : {}) });
+  }
+  else if (m.type === 'answer') { lastAskId = String(m.id ?? '') || null; pending.get(m.id)?.(m.text ?? null); pending.delete(m.id); }
   else if (m.type === 'ui_ready') {
     retired.then((notes) => { if (notes.length) { retired = Promise.resolve([]); say(`${notes.join(' ')} Do it on the Model page in ${PANEL}.`, 'concerned'); } });
     ui({ kind: 'sound', on: config.sound });

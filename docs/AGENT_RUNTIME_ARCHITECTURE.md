@@ -1,8 +1,6 @@
-# BuddyOS Agent Runtime Architecture (`v0.3.0` — SDK-Free)
+# BuddyOS Agent Runtime Architecture (`feature/remove-claude-agent-sdk`)
 
-## Overview
-
-After removing `@anthropic-ai/claude-agent-sdk` and `@kenkaiiii/ggcoder`, BuddyOS runs on a clean, open-source, local-first runtime with **zero proprietary SDK dependencies**.
+BuddyOS preserves **KenKaiii's GG Framework** (`@kenkaiiii/gg-agent`, `gg-ai`, `gg-core`, and `@kenkaiiii/ggcoder`, all `AGPL-3.0-only`) while eliminating **only** the proprietary `@anthropic-ai/claude-agent-sdk` dependency.
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
@@ -26,25 +24,24 @@ After removing `@anthropic-ai/claude-agent-sdk` and `@kenkaiiii/ggcoder`, BuddyO
            │     • Tool call dispatch & cancellation (AbortSignal)
            │     • Delegates API calls to @kenkaiiii/gg-ai
            │
-           ├── BuddyOS-native modules
-           │     • chat.mjs       (batched history pruning & lazy tool catalog)
-           │     • web.mjs        (web_fetch + web_search, guardUrl on every hop)
-           │     • mcp-client.mjs (@modelcontextprotocol/client 2.4.0, Apache-2.0)
-           │     • models.mjs     (retired model ID migration)
-           │     • safety.mjs     (URL/command/file/MCP approval guards)
+           ├── @kenkaiiii/ggcoder (5.109.0, AGPL-3.0-only, SDK-stripped)
+           │     • ./web — createWebFetchTool (Readability/Markdown/PDF),
+           │               createWebSearchTool, runSideWebSearch
+           │     • ./mcp — MCPClientManager (McpToolGuard + OAuth)
+           │     • postinstall: scripts/patch-ggcoder.mjs strips ONLY
+           │       @anthropic-ai/claude-agent-sdk from ggcoder
            │
            └── Model Providers (via @kenkaiiii/gg-ai + gg-core)
                  • Local: Ollama, LM Studio, OpenAI-compatible
                  • Cloud API keys: Anthropic, OpenAI, Gemini, OpenRouter, etc.
 ```
 
-## What `@kenkaiiii/gg-agent` (`5.109.0`) Actually Does
+## Coding Capabilities Used vs Available
 
-Verified directly from `node_modules/@kenkaiiii/gg-agent/package.json` and BuddyOS callers:
-- **Dependencies:** only `zod` and `@kenkaiiii/gg-ai` (no Claude Agent SDK, no `ggcoder`, no Claude-specific OAuth).
-- **License:** `AGPL-3.0-only`.
-- **Used in:** `sidekick.mjs` (main chat agent), `brain.mjs` (one-shot summary/memory/skill passes), and `agentrun.mjs` (background task runner).
-- **Responsibilities:** manages the multi-turn model ↔ tool loop, emits `AgentStream` events, honors `AbortSignal` cancellation, runs `transformContext` hooks (where BuddyOS plugs in `chat.mjs` pruning and workspace live context), and calls model providers via `@kenkaiiii/gg-ai`.
-- **What BuddyOS implements itself:** personalities (`personalities.mjs`), wake words & double-clap (`voice-win`), SQLite+FTS5 workspaces (`workspaces.mjs`), web tools (`web.mjs`), MCP wrapper (`mcp-client.mjs`), safety/approval checks (`safety.mjs`), UI/tray/notch, CLI/IPC, and Doctor.
-- **Does `gg-agent` depend on Claude-specific APIs?** No — it is provider-agnostic and works identically with Ollama, LM Studio, Gemini, OpenAI, OpenRouter, and Anthropic API keys.
-- **Is `@kenkaiiii/ggcoder` retained?** No — completely removed in `v0.3.0`.
+- **Currently integrated from `@kenkaiiii/ggcoder`:**
+  - `./web`: `web_fetch` (Readability/Markdown/PDF + `guardFetch`), `web_search` (Anthropic API-key side search + keyless engines).
+  - `./mcp`: `MCPClientManager` (stdio/HTTP/SSE, `McpToolGuard` description screening, OAuth).
+- **Currently implemented by BuddyOS (`tools.mjs`, `hands-win`, `sidekick.mjs`):**
+  - File reading/editing, terminal commands (`run_command`), screenshots, UI Automation/OCR, workspace-scoped memory & sessions, permission prompts, and safety guards.
+- **Available in `@kenkaiiii/ggcoder` but NOT yet integrated into BuddyOS:**
+  - Full GG Coder terminal UI (`./ui`, React/Ink), TypeScript LSP integration, and additional standalone coding-agent workflows.

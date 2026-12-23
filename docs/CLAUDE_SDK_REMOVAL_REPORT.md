@@ -4,48 +4,29 @@
 **Base release preserved:** `v0.2.0` (`master` @ `c246b28`) — **untouched**  
 **Branch:** `feature/remove-claude-agent-sdk`
 
-## Dependencies Removed
+## Goal
 
-- **Direct:** `@anthropic-ai/claude-agent-sdk@0.3.321` (proprietary)
-- **Transitive enabler:** `@kenkaiiii/ggcoder@5.109.0` (which pinned `@anthropic-ai/claude-agent-sdk@0.3.321` and pulled in React/Ink/Sharp/TypeScript/sandbox-runtime)
-- **Added direct open-source dependency:** `@modelcontextprotocol/client@2.4.0` (`Apache-2.0`)
-- **Net package count change:** `removed 168 packages` from `node_modules`
-- **Verification:** `npm ls @anthropic-ai/claude-agent-sdk` → `(empty)`; `npm ls @kenkaiiii/ggcoder` → `(empty)`; `BUNDLE SDK HITS = 0` in `sidecar/dist/{sidekick,agentrun,cli}.mjs`.
+Eliminate **only** the proprietary `@anthropic-ai/claude-agent-sdk` dependency while **preserving both** of KenKaiii's packages:
+- `@kenkaiiii/gg-agent@5.109.0` (`AGPL-3.0-only`)
+- `@kenkaiiii/ggcoder@5.109.0` (`AGPL-3.0-only`)
 
-## Files Changed
+## Why a Postinstall Patch Was Used
 
-- **Added:**
-  - `showcase/tauri/sidecar/web.mjs` (BuddyOS-native `web_fetch` + `web_search` + Anthropic API-key `runSideWebSearch`)
-  - `showcase/tauri/sidecar/mcp-client.mjs` (Apache-2.0 wrapper around `@modelcontextprotocol/client`)
-  - `showcase/tauri/sidecar/test/sdk-free.test.mjs`
-  - `docs/AGENT_RUNTIME_ARCHITECTURE.md`
-  - `docs/CLAUDE_SDK_REMOVAL_REPORT.md`
-- **Modified:**
-  - `showcase/tauri/sidecar/package.json` & `package-lock.json`
-  - `showcase/tauri/sidecar/sidekick.mjs`
-  - `showcase/tauri/sidecar/brain.mjs`
-  - `showcase/tauri/sidecar/agentrun.mjs`
-  - `showcase/tauri/sidecar/tools.mjs`
-  - `showcase/tauri/sidecar/mcp.mjs`
-  - `showcase/tauri/sidecar/test/run.mjs`
-  - `THIRD_PARTY_NOTICES.md`
-- **Deleted:**
-  - `showcase/tauri/sidecar/claudecode.mjs`
-  - `showcase/tauri/sidecar/test/claudecode.test.mjs`
+Both `@kenkaiiii/ggcoder@5.109.0` and the latest upstream `@kenkaiiii/ggcoder@8.7.1` (via `@kenkaiiii/gg-engine@8.7.1`) still list `@anthropic-ai/claude-agent-sdk` in `dependencies`. However, inside `ggcoder@5.109.0`, **only two optional files** import it:
+- `dist/core/claude-code/complete.js`
+- `dist/core/claude-code/live-session.js`
 
-## Functionality Preserved vs Intentionally Removed
+Neither `./web` nor `./mcp` imports `@anthropic-ai/claude-agent-sdk`.
 
-- **Preserved (100%):**
-  - `gg-agent` (`5.109.0`, `AGPL-3.0-only`) multi-turn streaming, tool calling, cancellation, and background agents.
-  - **Anthropic API-key authentication**, Ollama, LM Studio, OpenAI, Gemini, OpenRouter, and all model routing.
-  - `web_fetch` (with `guardUrl` SSRF/safety checks on every redirect hop) and `web_search` (Anthropic API-key server search or keyless DuckDuckGo fallback).
-  - MCP connections via `@modelcontextprotocol/client` (`Apache-2.0`).
-  - `FRIDAY`, `JARVIS`, `ULTRON`, personality-specific wake phrases, independent double-clap, SQLite+FTS5 workspaces, computer-use/`hands-win`, CLI, IPC, Doctor, overlay, notch, tray, and panel.
-- **Intentionally removed:**
-  - Optional **"Sign in with Claude" (Claude Code OAuth subscription)** subprocess route (`claudecode.mjs`).
-  - Interactive OAuth browser flow inside `mcp-client.mjs` (use bearer-token header keys instead).
+Therefore, `showcase/tauri/sidecar/scripts/patch-ggcoder.mjs` (invoked automatically via `"postinstall"`):
+1. Removes `@anthropic-ai/claude-agent-sdk` from the installed `node_modules/@kenkaiiii/ggcoder/package.json`.
+2. Replaces the two optional Claude Code files with stubs that throw an informative error if ever invoked.
+3. Removes `node_modules/@anthropic-ai/claude-agent-sdk` (and any `claude-agent-sdk-*` platform packages).
 
-## Measured Size Comparison
+Original `LICENSE` (`AGPL-3.0-only`), KenKaiii attribution, and all other `ggcoder` modules remain completely intact.
 
-- `showcase/tauri/sidecar/dist/sidekick.mjs`: **`9,019,248` bytes → `6,299,143` bytes** (**`-2.59 MiB` / `-30.2%`**)
-- `node_modules/@anthropic-ai/claude-agent-sdk` removed: **`5,182,471` bytes** (plus transitive dependencies, `168` total packages removed)
+## Changes vs `v0.2.0`
+
+- **Removed:** `showcase/tauri/sidecar/claudecode.mjs`, `showcase/tauri/sidecar/test/claudecode.test.mjs`, direct `@anthropic-ai/claude-agent-sdk` dependency, and Claude Code OAuth subscription path.
+- **Added:** `showcase/tauri/sidecar/scripts/patch-ggcoder.mjs`, `showcase/tauri/sidecar/test/sdk-free.test.mjs`, `docs/AGENT_RUNTIME_ARCHITECTURE.md`, `docs/CLAUDE_SDK_REMOVAL_REPORT.md`.
+- **Retained:** `@kenkaiiii/gg-agent@5.109.0`, `@kenkaiiii/gg-ai@5.109.0`, `@kenkaiiii/gg-core@5.109.0`, `@kenkaiiii/ggcoder@5.109.0` (`./web` and `./mcp`), **Anthropic API-key authentication**, Ollama, LM Studio, OpenAI, Gemini, OpenRouter, all personalities/wake words/double-clap, workspaces, computer-use, CLI, IPC, and Doctor.

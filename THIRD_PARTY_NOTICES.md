@@ -7,8 +7,7 @@ BuddyOS is an independent derivative work based on **Roamies** (originally autho
 | [Roamies](https://github.com/KenKaiii/Roamies) (upstream base) | Desktop shell, sidecar, voice & hands helpers, overlay | AGPL-3.0 |
 | [Tauri](https://tauri.app) 2 (`tauri` 2.12.7, `tauri-build` 2.7.6) and plugins `tauri-plugin-single-instance`, `tauri-plugin-updater` | Desktop shell (`showcase/tauri/src-tauri/Cargo.toml`) | MIT OR Apache-2.0 |
 | [Node.js](https://nodejs.org) v24.22.2 (including `node:sqlite`) | Bundled runtime for the sidecar (`showcase/tauri/sidecar/fetch-node.sh`) | MIT |
-| [@kenkaiiii/gg-agent](https://github.com/KenKaiii/gg-framework), `gg-ai`, `gg-core` 5.109.0 | Agent framework in the sidecar | AGPL-3.0-only |
-| [@modelcontextprotocol/client](https://github.com/modelcontextprotocol/typescript-sdk) 2.4.0 | MCP client transport in the sidecar (`mcp-client.mjs`) | Apache-2.0 |
+| [@kenkaiiii/gg-agent](https://github.com/KenKaiii/gg-framework), `gg-ai`, `gg-core`, `ggcoder` 5.109.0 | Agent framework, web tools (`ggcoder/web`), and MCP client (`ggcoder/mcp`) in the sidecar (authored by KenKaiii; patched at postinstall via `scripts/patch-ggcoder.mjs` to strip only the optional proprietary `@anthropic-ai/claude-agent-sdk`) | AGPL-3.0-only |
 | [zod](https://zod.dev) 4.6.7 | Schema validation in the sidecar | MIT |
 | [Doto](https://github.com/oliverlalan/Doto), [Martian Mono](https://github.com/evilmartians/mono) and [Readex Pro](https://github.com/ThomasJockin/readexpro) fonts | Text in the app | SIL Open Font License 1.1 (`showcase/onboarding/fonts/`) |
 | [Natural Earth](https://www.naturalearthdata.com) 1:110m countries | Country outlines (`showcase/roamies/world.js`, `sidecar/countries.mjs`) | Public domain |
@@ -19,7 +18,7 @@ BuddyOS is an independent derivative work based on **Roamies** (originally autho
 
 ## Distribution Note
 
-As of BuddyOS `v0.3.0` (`feature/remove-claude-agent-sdk`), `@anthropic-ai/claude-agent-sdk` and `@kenkaiiii/ggcoder` have been completely removed from the dependency tree and bundled sidecar. All runtime dependencies are open source under AGPL-3.0, Apache-2.0, MIT, SIL OFL 1.1, or public domain (plus Microsoft Visual C++ redistributable DLLs).
+BuddyOS preserves KenKaiii's `@kenkaiiii/gg-agent` and `@kenkaiiii/ggcoder` (`AGPL-3.0-only`) while stripping **only** the optional proprietary `@anthropic-ai/claude-agent-sdk` at postinstall via `showcase/tauri/sidecar/scripts/patch-ggcoder.mjs`. Neither the proprietary SDK nor its platform binaries are bundled or distributed in the sidecar.
 
 ## Full Dependency Audit
 

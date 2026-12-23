@@ -85,11 +85,66 @@ jobs:
       - name: Test hands-win
         run: cargo test --locked --manifest-path showcase/tauri/src-tauri/hands-win/Cargo.toml --bin buddyos-hands
 
+      - name: Prepare ephemeral Tauri-build fixtures (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          TRIPLE="$(rustc -vV | sed -n 's/^host: //p')"
+          mkdir -p showcase/tauri/dist showcase/tauri/sidecar/dist showcase/tauri/src-tauri/onnxruntime showcase/tauri/src-tauri/binaries
+          cp showcase/desktop.html showcase/tauri/dist/index.html
+          : > showcase/tauri/sidecar/dist/.ci-fixture
+          : > showcase/tauri/src-tauri/onnxruntime/libonnxruntime.so
+          for bin in buddyos-voice buddyos-hands buddyos-node; do
+            : > "showcase/tauri/src-tauri/binaries/${bin}-${TRIPLE}"
+            chmod +x "showcase/tauri/src-tauri/binaries/${bin}-${TRIPLE}"
+          done
+          for p in \
+            showcase/tauri/dist/index.html \
+            showcase/tauri/sidecar/dist \
+            showcase/tauri/sidecar/buddyos-installed.cmd \
+            showcase/tauri/src-tauri/onnxruntime/libonnxruntime.so \
+            "showcase/tauri/src-tauri/binaries/buddyos-voice-${TRIPLE}" \
+            "showcase/tauri/src-tauri/binaries/buddyos-hands-${TRIPLE}" \
+            "showcase/tauri/src-tauri/binaries/buddyos-node-${TRIPLE}"; do
+            test -e "$p" || { echo "MISSING required Tauri fixture: $p"; exit 1; }
+          done
+          echo "Verified all Linux Tauri-build fixtures for ${TRIPLE}"
+
       - name: Check Linux overlay host (feature-gated)
         if: runner.os == 'Linux'
         run: |
           grep -q -- '--features linux-overlay --bin buddyos-overlay' showcase/tauri/build.sh
           cargo check --locked --manifest-path showcase/tauri/src-tauri/Cargo.toml --features linux-overlay --bin buddyos-overlay
+
+      - name: Prepare ephemeral Tauri-build fixtures (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          TRIPLE="$(rustc -vV | sed -n 's/^host: //p')"
+          mkdir -p showcase/tauri/dist showcase/tauri/sidecar/dist showcase/tauri/src-tauri/vcruntime showcase/tauri/src-tauri/onnxruntime showcase/tauri/src-tauri/binaries
+          cp showcase/desktop.html showcase/tauri/dist/index.html
+          : > showcase/tauri/sidecar/dist/.ci-fixture
+          for dll in msvcp140.dll msvcp140_1.dll vcruntime140.dll vcruntime140_1.dll; do
+            : > "showcase/tauri/src-tauri/vcruntime/${dll}"
+          done
+          : > showcase/tauri/src-tauri/onnxruntime/onnxruntime.dll
+          for bin in buddyos-voice buddyos-hands buddyos-node; do
+            : > "showcase/tauri/src-tauri/binaries/${bin}-${TRIPLE}.exe"
+          done
+          for p in \
+            showcase/tauri/dist/index.html \
+            showcase/tauri/sidecar/dist \
+            showcase/tauri/sidecar/buddyos-installed.cmd \
+            showcase/tauri/src-tauri/vcruntime/msvcp140.dll \
+            showcase/tauri/src-tauri/vcruntime/msvcp140_1.dll \
+            showcase/tauri/src-tauri/vcruntime/vcruntime140.dll \
+            showcase/tauri/src-tauri/vcruntime/vcruntime140_1.dll \
+            showcase/tauri/src-tauri/onnxruntime/onnxruntime.dll \
+            "showcase/tauri/src-tauri/binaries/buddyos-voice-${TRIPLE}.exe" \
+            "showcase/tauri/src-tauri/binaries/buddyos-hands-${TRIPLE}.exe" \
+            "showcase/tauri/src-tauri/binaries/buddyos-node-${TRIPLE}.exe"; do
+            test -e "$p" || { echo "MISSING required Tauri fixture: $p"; exit 1; }
+          done
+          echo "Verified all Windows Tauri-build fixtures for ${TRIPLE}"
 
       - name: Test Tauri shell (Windows)
         if: runner.os == 'Windows'

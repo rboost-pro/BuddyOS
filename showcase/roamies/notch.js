@@ -505,8 +505,10 @@
     jst.brow = st.mode === 'think' || st.mode === 'tool' ? 'raised' : null;
     const k = { put, L, th: () => 0 };
     const person = R.people?.[st.look];
-    // The lens shows whoever was picked: JARVIS's globe, a person (head and shoulders), or the Roamie's blob.
-    if (person) person.body(k, CELLS / 2 - 0.5, CELLS / 2 + 3, 10, jst);
+    // The lens shows the active BuddyOS personality: FRIDAY, ULTRON, or JARVIS (default).
+    if (st.look === 'friday' && R.friday) R.friday.body(k, CELLS / 2 - 0.5, CELLS / 2 - 0.5, 10.5, jst);
+    else if ((st.look === 'ultron' || st.look === 'ultren') && R.ultron) R.ultron.body(k, CELLS / 2 - 0.5, CELLS / 2 - 0.5, 10.5, jst);
+    else if (person) person.body(k, CELLS / 2 - 0.5, CELLS / 2 + 3, 10, jst);
     else if (st.look === 'jarvis' || !st.look || !R.jarvis) R.jarvis?.body(k, CELLS / 2 - 0.5, CELLS / 2 - 0.5, 10.5, jst);
     else blob(put, jst);
     for (const [k, l] of buf) {

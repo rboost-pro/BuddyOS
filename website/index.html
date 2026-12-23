@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BuddyOS — Your personal AI assistant. Your system. Your control.</title>
+  <meta name="description" content="BuddyOS is a local-first desktop AI companion with three personalities (JARVIS, FRIDAY, ULTRON), personality-specific wake words, independent double-clap activation, and project-scoped SQLite+FTS5 workspaces." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="#top" aria-label="BuddyOS Home">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>BuddyOS</span>
+      </a>
+      <nav aria-label="Primary">
+        <ul class="nav-links">
+          <li><a href="#about">About</a></li>
+          <li><a href="#personalities">Personalities</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#downloads">Downloads</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-sm btn-ghost" href="https://github.com/rboost-pro/BuddyOS" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 1. Hero -->
+    <section id="top" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="version-pill" id="release-pill">Latest Stable · v0.3.0</div>
+          <h1>BuddyOS</h1>
+          <p class="hero-tagline">Your personal AI assistant. Your system. Your control.</p>
+          <p class="hero-sub">
+            A lightweight, local-first desktop companion with three distinct personalities,
+            offline wake words, independent double-clap activation, and isolated project workspaces.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#downloads">Download BuddyOS</a>
+            <a class="btn btn-secondary" href="#features">Explore Features</a>
+            <a class="btn btn-ghost" href="https://github.com/rboost-pro/BuddyOS" target="_blank" rel="noopener noreferrer">View GitHub</a>
+          </div>
+          <div class="hero-meta">
+            <span>Windows 10/11 (x64)</span>
+            <span aria-hidden="true">·</span>
+            <span>AGPL-3.0 Open Source</span>
+            <span aria-hidden="true">·</span>
+            <span>SDK-Free GG Runtime</span>
+          </div>
+        </div>
+
+        <div class="hero-stage" aria-label="Interactive 3D BuddyOS Core">
+          <canvas id="core-canvas" width="520" height="520" role="img" aria-label="Interactive 3D orbital AI core responding to cursor movement"></canvas>
+          <div class="stage-controls" role="group" aria-label="Preview personality core">
+            <button type="button" class="pill-btn active" data-core="jarvis">JARVIS</button>
+            <button type="button" class="pill-btn" data-core="friday">FRIDAY</button>
+            <button type="button" class="pill-btn" data-core="ultron">ULTRON</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. What is BuddyOS? -->
+    <section id="about" class="section">
+      <div class="container">
+        <h2 class="section-title">What is BuddyOS?</h2>
+        <p class="section-lead">
+          BuddyOS lives quietly in your system tray and puts an intelligent, privacy-respecting
+          companion beside your work—built for everyday laptops without heavyweight cloud lock-in.
+        </p>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Local-First Control</h3>
+            <p>Settings, sessions, memory, and the optional Parakeet speech model stay under <code>%USERPROFILE%\BuddyOS\Data</code>.</p>
+          </article>
+          <article class="card">
+            <h3>Voice &amp; Hands-Free</h3>
+            <p>Offline personality-specific wake words and independent double-clap activation share a single 16 kHz microphone stream.</p>
+          </article>
+          <article class="card">
+            <h3>Model Freedom</h3>
+            <p>Run local models with Ollama or LM Studio, or connect Anthropic, OpenAI, Gemini, or OpenRouter API keys through <code>gg-agent</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Personalities -->
+    <section id="personalities" class="section section-alt">
+      <div class="container">
+        <h2 class="section-title">Meet the Personalities</h2>
+        <p class="section-lead">
+          Exactly three focused personalities—each with its own visual geometry, accent palette,
+          wake phrase, and compact prompt profile (≤ 260 tokens). Select one to preview the 3D core above.
+        </p>
+        <div class="grid-3">
+          <article class="card persona-card persona-jarvis" tabindex="0" data-select-core="jarvis">
+            <div class="persona-head">
+              <h3>JARVIS</h3>
+              <span class="badge">Default</span>
+            </div>
+            <p class="wake-phrase">Wake phrase: <strong>“Hey Jarvis”</strong></p>
+            <p>Refined, analytical, courteous, and composed. Balanced precision with dry understatement.</p>
+          </article>
+          <article class="card persona-card persona-friday" tabindex="0" data-select-core="friday">
+            <div class="persona-head">
+              <h3>FRIDAY</h3>
+              <span class="badge badge-subtle">Wave Ring</span>
+            </div>
+            <p class="wake-phrase">Wake phrase: <strong>“Hey Friday”</strong></p>
+            <p>Conversational, intelligent, calm, observant, and subtly humorous—built for everyday flow.</p>
+          </article>
+          <article class="card persona-card persona-ultron" tabindex="0" data-select-core="ultron">
+            <div class="persona-head">
+              <h3>ULTRON</h3>
+              <span class="badge badge-subtle">Hex Core</span>
+            </div>
+            <p class="wake-phrase">Wake phrase: <strong>“Hey Ultron”</strong></p>
+            <p>Assertive, strategic, confident, and sardonic—challenges weak assumptions while helping fully.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Features -->
+    <section id="features" class="section">
+      <div class="container">
+        <h2 class="section-title">Capabilities</h2>
+        <div class="grid-3">
+          <article class="card"><h3>Wake Words</h3><p>Live zero-restart switching between “Hey Jarvis”, “Hey Friday”, and “Hey Ultron” without duplicating mic streams.</p></article>
+          <article class="card"><h3>Double-Clap Wake</h3><p>Local DSP impulse detection works even when wake word is off; clap audio is never passed to Parakeet ASR.</p></article>
+          <article class="card"><h3>Project Workspaces</h3><p>Isolated SQLite + FTS5 memory, session history, and working directories per project.</p></article>
+          <article class="card"><h3>Context Efficiency</h3><p>Batched 16 KB tool-history pruning and lazy tool-schema loading keep prompts lean for 8 GB laptops.</p></article>
+          <article class="card"><h3>Computer Use &amp; Safety</h3><p>Windows UI Automation and OCR helper with safety blocks on terminals, password apps, and risky actions.</p></article>
+          <article class="card"><h3>CLI, IPC &amp; Doctor</h3><p>Manage status, workspaces, and personalities via <code>buddyos</code> CLI and inspect health with <code>doctor --json</code>.</p></article>
+          <article class="card"><h3>MCP &amp; Web Tools</h3><p>Retains KenKaiii’s <code>ggcoder/mcp</code> and <code>ggcoder/web</code> with zero proprietary Claude Agent SDK dependency.</p></article>
+          <article class="card"><h3>Retired Model Migration</h3><p>Safely migrates deprecated model identifiers across default, heavy, crew, and fallback slots.</p></article>
+          <article class="card"><h3>DPAPI Key Storage</h3><p>Credentials are encrypted outside <code>settings.json</code> using Windows DPAPI and <code>~/.gg/auth.json</code>.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Architecture -->
+    <section id="architecture" class="section section-alt">
+      <div class="container">
+        <h2 class="section-title">How It Works</h2>
+        <p class="section-lead">Clean separation between the native desktop shell, local audio/automation helpers, and the Node.js agent sidecar.</p>
+        <div class="arch-flow" role="list">
+          <div class="arch-node" role="listitem">
+            <span class="arch-kicker">Shell</span>
+            <strong>Tauri 2 (Rust)</strong>
+            <small>Tray, hotkeys, overlay, notch &amp; Ask bar</small>
+          </div>
+          <span class="arch-arrow" aria-hidden="true">→</span>
+          <div class="arch-node" role="listitem">
+            <span class="arch-kicker">Audio</span>
+            <strong>buddyos-voice</strong>
+            <small>Shared 16 kHz mic, wake matcher, double-clap, Parakeet</small>
+          </div>
+          <span class="arch-arrow" aria-hidden="true">→</span>
+          <div class="arch-node" role="listitem">
+            <span class="arch-kicker">Sidecar</span>
+            <strong>gg-agent + ggcoder</strong>
+            <small>Personalities, SQLite+FTS5 workspaces, MCP, web (SDK-free)</small>
+          </div>
+          <span class="arch-arrow" aria-hidden="true">→</span>
+          <div class="arch-node" role="listitem">
+            <span class="arch-kicker">Providers</span>
+            <strong>Local or Cloud</strong>
+            <small>Ollama, LM Studio, Anthropic API, OpenAI, Gemini</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Downloads -->
+    <section id="downloads" class="section">
+      <div class="container">
+        <h2 class="section-title">Downloads</h2>
+        <p class="section-lead">
+          Windows installers are published on GitHub Releases with verified SHA-256 checksums.
+          Linux and macOS native CI pipelines are prepared and will appear here once verified.
+        </p>
+        <div class="download-list" id="download-list" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>BuddyOS</strong>
+        <p>Licensed under <a href="https://github.com/rboost-pro/BuddyOS/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a>. Built upon <a href="https://github.com/KenKaiii/Roamies" target="_blank" rel="noopener noreferrer">Roamies</a> and the <a href="https://github.com/KenKaiii/gg-framework" target="_blank" rel="noopener noreferrer">GG Framework</a> by KenKaiii.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/rboost-pro/BuddyOS" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/rboost-pro/BuddyOS/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/rboost-pro/BuddyOS/blob/master/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">Third-Party Notices</a>
+        <a href="https://github.com/rboost-pro/BuddyOS/blob/master/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

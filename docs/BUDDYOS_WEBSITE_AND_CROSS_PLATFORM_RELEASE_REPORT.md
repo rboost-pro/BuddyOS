@@ -18,17 +18,19 @@
 - **CI workflow repaired & tightened (`ci.yml`):** Now uses `npm test` (isolated temp `HOME`/`USERPROFILE` per test file via `test/run.mjs`), restores Linux `roamies-hands` syntax/safety checks, adds `cargo check --features linux-overlay --bin buddyos-overlay` on Linux, and restores `buddyos-hands --self-test` on Windows.
 - **Cross-platform workflow hardened (`cross-platform-release.yml`):** Added explicit non-empty artifact guard before `sha256sum`.
 - **Release archives verified:** All 3 Windows installers under `C:\Users\rudra\Downloads\BuddyOS-Releases\{v0.1.0,v0.2.0,v0.3.0}\Windows\` match their `SHA256SUMS.txt` hashes verbatim. Empty `Linux/` and `macOS/` directories contain no installers yet.
-- **Blocking issue identified (strict pre-push finding):**
-  - On all three historical tags (`v0.1.0`, `v0.2.0`, `v0.3.0`), `showcase/tauri/build.sh` builds `--bin buddyos-overlay` **without** `--features linux-overlay`, whereas `showcase/tauri/src-tauri/Cargo.toml` marks `buddyos-overlay` with `required-features = ["linux-overlay"]`. Unmodified historical-tag Linux builds in `cross-platform-release.yml` will fail at that step.
-  - Because published historical tags must not be modified, either patch `build.sh` in CI ephemerally or fix `build.sh` on `master` for future releases (`v0.3.1+`) and document the limitation for historical tags.
+- **Linux `linux-overlay` blocker resolved (Option c):**
+  - **Permanent fix on `master`:** `showcase/tauri/build.sh` now passes `--features linux-overlay` for both debug and release `buddyos-overlay` builds on Linux only (Windows and macOS untouched). `ci.yml` guards against regression.
+  - **Ephemeral historical-tag workaround:** `.github/workflows/cross-platform-release.yml` applies a strict single-occurrence patch **only** on Linux jobs after checking out `v0.1.0`, `v0.2.0`, or `v0.3.0`, prints tag/SHA/runner arch, and never commits or modifies published tags.
+  - **Verified locally:** Patch tested against all three real tags (`1→1`), negative cases (`0` and `2` occurrences) rejected, `master` `build.sh` validated, and all three workflows passed PyYAML parsing.
+  - **Still requires live GitHub Actions runners:** Actual Linux (`ubuntu-24.04`) and macOS (`macos-latest`, runner arch logged via `uname -m`) compilation/packaging, plus GitHub Pages deployment.
 
 ## Audit Verdict
 
-**NOT READY TO PUSH** (until you approve the fix/handling for the Linux `linux-overlay` feature mismatch in `cross-platform-release.yml` / future releases)
+**READY TO PUSH** (all known local/workflow configuration defects are resolved and verified; live Linux/macOS builds and GitHub Pages deployment run on GitHub Actions after push)
 
-## Manual Steps Remaining
+## Manual Steps After Push
 
-1. Push the commits on `master` to GitHub (`git push origin master`) once approved.
+1. Push `master` to GitHub (`git push origin master`).
 2. Enable **GitHub Pages → Source: GitHub Actions** in repository settings to deploy `website/`.
-3. Trigger **Actions → Cross-Platform Release Builds** once each for `v0.1.0`, `v0.2.0`, and `v0.3.0` (after resolving the Linux `linux-overlay` flag).
+3. Trigger **Actions → Cross-Platform Release Builds** once each for `v0.1.0`, `v0.2.0`, and `v0.3.0` and verify actual runner logs and artifacts (actual macOS runner arch will be printed by `uname -m`).
 4. Install `gh` CLI (or use the Web UI) to publish releases and attach verified assets.

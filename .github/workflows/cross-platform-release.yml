@@ -42,12 +42,35 @@ jobs:
         with:
           ref: ${{ inputs.tag }}
 
-      - name: Verify checked-out tag matches input
+      - name: Verify checked-out tag, commit SHA, and runner architecture
         shell: bash
         run: |
           echo "Building tag: ${{ inputs.tag }}"
-          git rev-parse HEAD
-          node -p "require('./showcase/tauri/src-tauri/tauri.conf.json').version"
+          echo "Commit SHA: $(git rev-parse HEAD)"
+          echo "Runner OS/arch: $(uname -s) / $(uname -m)"
+          echo "Target triple: ${{ matrix.target }}"
+          node -p "'tauri.conf.json version: ' + require('./showcase/tauri/src-tauri/tauri.conf.json').version"
+
+      - name: Apply ephemeral Linux overlay feature patch (historical tags only)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("showcase/tauri/build.sh")
+          text = p.read_text(encoding="utf-8")
+          old = 'cargo build --release --locked ${TARGET:+--target "$TARGET"} --bin buddyos-overlay'
+          new = 'cargo build --release --locked ${TARGET:+--target "$TARGET"} --features linux-overlay --bin buddyos-overlay'
+          count = text.count(old)
+          if count != 1:
+              raise SystemExit(f"ERROR: expected exactly 1 occurrence of original buddyos-overlay release command, found {count}")
+          updated = text.replace(old, new, 1)
+          post_count = updated.count('--features linux-overlay --bin buddyos-overlay')
+          if post_count != 1:
+              raise SystemExit(f"ERROR: expected exactly 1 patched buddyos-overlay command, found {post_count}")
+          p.write_text(updated, encoding="utf-8")
+          print("Applied ephemeral Linux patch (not committed) to showcase/tauri/build.sh")
+          PY
 
       - uses: actions/setup-node@v4
         with:

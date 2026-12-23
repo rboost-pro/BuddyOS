@@ -23,8 +23,12 @@
 
 Native Linux and macOS installers **cannot** be compiled on this Windows host. `.github/workflows/cross-platform-release.yml` is configured to check out each exact historical tag (`v0.1.0`, `v0.2.0`, `v0.3.0`) on native `ubuntu-24.04` and `macos-latest` runners via **Actions → Cross-Platform Release Builds → Run workflow**.
 
-> **Verified historical-tag build blocker (Linux):** In all three published tags (`v0.1.0`, `v0.2.0`, `v0.3.0`), `showcase/tauri/src-tauri/Cargo.toml` defines `[[bin]] name = "buddyos-overlay"` with `required-features = ["linux-overlay"]`, while `showcase/tauri/build.sh` (lines 58 & 61) invokes `cargo build --release --locked --bin buddyos-overlay` **without** `--features linux-overlay`. As a result, unmodified historical-tag Linux builds will fail at that step until fixed in a future release or patched ephemerally inside CI. Published tags are **not** modified.
+> **Historical-tag Linux build fix (resolved in workflow + permanently on `master`):** In all three published tags (`v0.1.0`, `v0.2.0`, `v0.3.0`), `showcase/tauri/src-tauri/Cargo.toml` defines `[[bin]] name = "buddyos-overlay"` with `required-features = ["linux-overlay"]`, while `showcase/tauri/build.sh` omitted `--features linux-overlay`.
+> - **Permanent fix on `master`:** Updated both debug and release `buddyos-overlay` invocations in `showcase/tauri/build.sh` (inside `*-linux-*)` only) to pass `--features linux-overlay`. Windows and macOS paths are untouched. `ci.yml` now also checks for `--features linux-overlay --bin buddyos-overlay`.
+> - **Ephemeral historical-tag workaround (`cross-platform-release.yml`, Linux jobs only):** After checking out the exact tag (`v0.1.0`, `v0.2.0`, or `v0.3.0`), the Linux job prints the tag, commit SHA, and runner OS/arch, verifies the exact original release line occurs **exactly once**, patches it in memory/workspace without committing, and verifies `--features linux-overlay --bin buddyos-overlay` occurs **exactly once**. macOS jobs do not run this patch.
+> - **Locally verified:** Patch logic tested against all three real tags (`1→1`), both failure cases (`0` and `2` occurrences rejected), `master` `build.sh` verified, and all three workflow YAML files parsed cleanly with PyYAML.
 
-- Unsigned macOS builds use ad-hoc signing (`APPLE_SIGNING_IDENTITY: '-'`) and will trigger Gatekeeper until Apple Developer ID secrets are configured.
-- `macos-latest` (Apple Silicon) cross-compiling `x86_64-apple-darwin` has not yet been executed on a live runner.
+- **Requires GitHub Actions execution (not yet run live):**
+  - Native Ubuntu (`ubuntu-24.04`) builds for `v0.1.0`, `v0.2.0`, and `v0.3.0` (AppImage / `.deb` + SHA-256).
+  - Native macOS (`macos-latest`) builds for `aarch64-apple-darwin` and `x86_64-apple-darwin` (actual runner architecture is printed by `uname -m` at runtime; unsigned ad-hoc signing `APPLE_SIGNING_IDENTITY: '-'`).
 - Empty `Linux/` and `macOS/` directories under `C:\Users\rudra\Downloads\BuddyOS-Releases\` do **not** contain installers yet.

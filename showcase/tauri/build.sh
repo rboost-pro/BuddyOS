@@ -56,9 +56,9 @@ fi
 case "$TRIPLE" in
   *-linux-*)
     if [ "$MODE" = dev ]; then
-      cargo build --locked ${TARGET:+--target "$TARGET"} --bin buddyos-overlay
+      cargo build --locked ${TARGET:+--target "$TARGET"} --features linux-overlay --bin buddyos-overlay
     else
-      cargo build --release --locked ${TARGET:+--target "$TARGET"} --bin buddyos-overlay
+      cargo build --release --locked ${TARGET:+--target "$TARGET"} --features linux-overlay --bin buddyos-overlay
     fi ;;
 esac
 # ./build.sh release --target <triple> builds for one target (used by the release workflow).

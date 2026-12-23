@@ -87,7 +87,9 @@ jobs:
 
       - name: Check Linux overlay host (feature-gated)
         if: runner.os == 'Linux'
-        run: cargo check --locked --manifest-path showcase/tauri/src-tauri/Cargo.toml --features linux-overlay --bin buddyos-overlay
+        run: |
+          grep -q -- '--features linux-overlay --bin buddyos-overlay' showcase/tauri/build.sh
+          cargo check --locked --manifest-path showcase/tauri/src-tauri/Cargo.toml --features linux-overlay --bin buddyos-overlay
 
       - name: Test Tauri shell (Windows)
         if: runner.os == 'Windows'

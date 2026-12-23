@@ -41,13 +41,14 @@ jobs:
             exit 1
           fi
 
-      - name: Run sidecar test suite
+      - name: Run sidecar test suite (isolated temp HOME per file)
         working-directory: showcase/tauri/sidecar
+        run: npm test
+
+      - name: Check Linux hands helper syntax & safety
         run: |
-          for f in test/*.test.mjs; do
-            echo "Running $f"
-            node "$f"
-          done
+          python3 -c "compile(open('showcase/tauri/src-tauri/hands-linux/roamies-hands').read(), 'roamies-hands', 'exec')"
+          python3 showcase/tauri/src-tauri/hands-linux/roamies-hands selftest-safety
 
       - name: Validate website JavaScript syntax
         run: node --check website/app.js
@@ -84,6 +85,14 @@ jobs:
       - name: Test hands-win
         run: cargo test --locked --manifest-path showcase/tauri/src-tauri/hands-win/Cargo.toml --bin buddyos-hands
 
+      - name: Check Linux overlay host (feature-gated)
+        if: runner.os == 'Linux'
+        run: cargo check --locked --manifest-path showcase/tauri/src-tauri/Cargo.toml --features linux-overlay --bin buddyos-overlay
+
       - name: Test Tauri shell (Windows)
         if: runner.os == 'Windows'
         run: cargo test --locked --manifest-path showcase/tauri/src-tauri/Cargo.toml --bin buddyos
+
+      - name: Run hands-win self-test (Windows)
+        if: runner.os == 'Windows'
+        run: cargo run --locked --manifest-path showcase/tauri/src-tauri/hands-win/Cargo.toml --bin buddyos-hands -- --self-test

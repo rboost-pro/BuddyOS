@@ -14,6 +14,18 @@
 ## Validation
 
 - `node --check website/app.js` → **PASS**
-- Internal anchor links → **all resolved (`MISSING=`)**
-- Skip link & `prefers-reduced-motion` → **PASS**
+- Local Playwright Chromium audit (desktop `1440×900` + mobile `390×844`):
+  - Zero console errors and zero page errors → **PASS**
+  - Interactive 3D Canvas updates on pointer movement & animation → **PASS**
+  - Live switching to **FRIDAY** (button) and **ULTRON** (keyboard `Enter` on card) updates active state & canvas geometry → **PASS**
+  - `prefers-reduced-motion: reduce` keeps canvas static when idle and still updates on click → **PASS**
+  - No horizontal overflow on desktop or mobile → **PASS**
+  - Release pill (`LATEST STABLE · V0.3.0`), 3 download rows, skip link, single `<h1>`, all internal anchors → **PASS**
+- Screenshots saved under `docs/website-screenshots/`:
+  - `desktop-hero-jarvis.png`
+  - `desktop-hero-friday.png`
+  - `desktop-hero-ultron.png`
+  - `desktop-full.png`
+  - `mobile-hero.png`
+  - `mobile-full.png`
 - Live GitHub Pages deployment → **Pending push & enabling GitHub Pages (`Source: GitHub Actions`)**

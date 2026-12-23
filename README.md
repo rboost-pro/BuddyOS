@@ -28,7 +28,7 @@ BuddyOS is a desktop AI companion built with Tauri 2 and a local Node.js sidecar
 
 - **Three distinct personalities** — switch between `FRIDAY`, `JARVIS` (default), and `ULTRON` with matching 2D LED-matrix visuals, accent themes, and concise behavioural prompt profiles.
 - **Project-scoped workspaces** — separate SQLite + FTS5 memory, session history, and working directories for each project.
-- **Local voice activation** — offline **"Hey Jarvis"** wake-word detection via NVIDIA Parakeet TDT 0.6B v3 (int8 ONNX) and local double-clap detection on the same single microphone stream (clap audio is never sent to ASR).
+- **Local voice activation** — offline personality-specific wake words (**"Hey Jarvis"**, **"Hey Friday"**, **"Hey Ultron"**) via NVIDIA Parakeet TDT 0.6B v3 (int8 ONNX) and independent local double-clap detection on the same single microphone stream (clap audio is never sent to ASR).
 - **Ask bar & desktop overlay** — press `Ctrl+Shift` to open the quick Ask bar, or `Ctrl+Shift+S` to summon/dismiss the companion.
 - **BuddyOS CLI & live IPC** — inspect status, switch personalities or workspaces, and run diagnostics from the terminal.
 - **BuddyOS Doctor** — automated diagnostics covering config, personalities, workspaces, voice/ONNX Runtime, Windows UI Automation/OCR helper, and safety guards.
@@ -86,8 +86,8 @@ On Windows, voice runs offline using **NVIDIA Parakeet TDT 0.6B v3 (int8 ONNX)**
 %USERPROFILE%\BuddyOS\Data\models\parakeet-tdt-0.6b-v3-int8
 ```
 
-- **Wake word**: Say **"Hey Jarvis"** (works across all three personalities when Wake Word and Voice Control are enabled).
-- **Double-clap**: Two sharp claps 150–700 ms apart trigger the same shared wake handler. Clap audio is discarded before ASR.
+- **Wake word**: Follows the active personality automatically — **"Hey Jarvis"** (`JARVIS`), **"Hey Friday"** (`FRIDAY`), or **"Hey Ultron"** (`ULTRON`). Switching personality updates the running voice helper without restarting or duplicating the microphone stream.
+- **Double-clap**: Two sharp claps 150–700 ms apart trigger the same shared wake handler independently of the active personality or wake-word toggle. Clap audio is discarded before ASR.
 - **Push-to-talk**: Hold `Ctrl+Alt` (configurable) to speak, release to send.
 
 ## CLI

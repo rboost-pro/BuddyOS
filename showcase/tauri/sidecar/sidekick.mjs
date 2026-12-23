@@ -2118,6 +2118,11 @@ function onUpdateStatus(m) {
   } else if (m.state === 'installed') {
     update.done = m.version; update.installing = false; panel();
     say(`Installed ${m.version}. Restarting!`, 'happy');
+  } else if (m.state === 'unconfigured') {
+    update.available = null; update.installing = false; update.manual = false;
+    update.result = manual ? { ok: false, error: 'Updates are not configured in this build.' } : null;
+    panel();
+    if (manual) say(`Updates aren't configured in this build (${VERSION}).`, 'determined');
   } else if (m.state === 'error') {
     update.installing = false; update.manual = false; menu();
     if (shown) say(`${p.text} You can always grab it from github.com/${UPDATE_REPO}/releases.`, 'concerned');

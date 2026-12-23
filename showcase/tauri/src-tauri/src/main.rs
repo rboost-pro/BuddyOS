@@ -260,9 +260,12 @@ fn other_input_down() -> bool {
 }
 
 /// Windows: leaves an overlay out of every capture, so BuddyOS never shows up in its own screenshots, area snaps
-/// or the pictures it reads text from.
+/// or the pictures it reads text from. Setting BUDDYOS_ALLOW_CAPTURE=1 skips exclusion (for visual verification/demos).
 #[cfg(target_os = "windows")]
 fn exclude_from_capture(w: &WebviewWindow) {
+    if std::env::var_os("BUDDYOS_ALLOW_CAPTURE").is_some_and(|v| v == "1" || v == "true") {
+        return;
+    }
     #[link(name = "user32")]
     extern "system" {
         fn SetWindowDisplayAffinity(hwnd: isize, affinity: u32) -> i32;
@@ -363,19 +366,38 @@ fn set_typing(app: AppHandle, window: WebviewWindow, on: bool) {
     let _ = was;
     if on {
         // Windows: opened from a hotkey tap or a second launch while another app has the foreground, a plain
-        // set_focus is denied by the foreground lock and keystrokes keep going to that app. A synthetic Alt
-        // tap first (the classic trick) grants this process foreground rights, then the overlay can take it.
+        // set_focus can be denied by the foreground lock. Attach briefly to the current foreground window's thread
+        // to bring the overlay forward cleanly (a synthetic Alt tap puts the WS_SYSMENU overlay into a modal system
+        // menu loop, setting hwndMenuOwner and dropping focus after the first keystroke).
         #[cfg(target_os = "windows")]
         if let Ok(h) = window.hwnd() {
             #[link(name = "user32")]
             extern "system" {
-                fn keybd_event(vk: u8, scan: u8, flags: u32, extra: usize);
+                fn GetForegroundWindow() -> isize;
+                fn GetWindowThreadProcessId(hwnd: isize, pid: *mut u32) -> u32;
+                fn AttachThreadInput(attach: u32, attach_to: u32, do_attach: i32) -> i32;
+                fn BringWindowToTop(hwnd: isize) -> i32;
                 fn SetForegroundWindow(hwnd: isize) -> i32;
+                fn SetActiveWindow(hwnd: isize) -> isize;
+            }
+            #[link(name = "kernel32")]
+            extern "system" {
+                fn GetCurrentThreadId() -> u32;
             }
             unsafe {
-                keybd_event(0x12, 0, 0, 0); // VK_MENU down
-                keybd_event(0x12, 0, 2, 0); // VK_MENU up (KEYEVENTF_KEYUP)
-                SetForegroundWindow(h.0 as isize);
+                let hwnd = h.0 as isize;
+                let fg = GetForegroundWindow();
+                if fg != hwnd {
+                    let fg_tid = if fg != 0 { GetWindowThreadProcessId(fg, std::ptr::null_mut()) } else { 0 };
+                    let my_tid = GetCurrentThreadId();
+                    let attached = fg_tid != 0 && fg_tid != my_tid && AttachThreadInput(my_tid, fg_tid, 1) != 0;
+                    BringWindowToTop(hwnd);
+                    SetForegroundWindow(hwnd);
+                    SetActiveWindow(hwnd);
+                    if attached {
+                        AttachThreadInput(my_tid, fg_tid, 0);
+                    }
+                }
             }
         }
         let _ = window.set_focus();
@@ -1942,6 +1964,17 @@ fn login_item(app: &AppHandle, set: Option<bool>) {
     to_sidecar(app, &json!({ "type": "login_item_status", "supported": supported, "on": on, "approval": approval }));
 }
 
+/// Whether the updater has at least one configured endpoint (release builds without update infrastructure leave it empty).
+fn updater_configured(app: &AppHandle) -> bool {
+    app.config()
+        .plugins
+        .0
+        .get("updater")
+        .and_then(|u| u.get("endpoints"))
+        .and_then(Value::as_array)
+        .is_some_and(|e| !e.is_empty())
+}
+
 /// Checks the signed update feed (latest.json on the newest GitHub release). With `install`, downloads,
 /// verifies the signature, swaps the app in place and restarts. Progress goes to the sidecar as update_status.
 fn update(app: &AppHandle, install: bool) {
@@ -1961,6 +1994,10 @@ fn update(app: &AppHandle, install: bool) {
             }
             to_sidecar(&app, &m);
         };
+        if !updater_configured(&app) {
+            status("unconfigured", json!({}));
+            return;
+        }
         let found = match app.updater() {
             Ok(u) => u.check().await,
             Err(e) => Err(e),

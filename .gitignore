@@ -26,3 +26,6 @@ Data/
 secrets.json
 .vscode/
 .idea/
+.remember/
+showcase/tauri/sidecar/Microsoft/
+release/

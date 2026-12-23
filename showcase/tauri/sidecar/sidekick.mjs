@@ -190,6 +190,7 @@ let shellInfo = null; // resolves the shell's reply to it: screens, tray, panel,
   if (saved && typeof saved === 'object' && !Array.isArray(saved)) config = { ...DEFAULTS, ...saved };
   config.personality = normalizePersonality(config.personality ?? config.look);
   config.look = config.personality;
+  config.wakeName = activePersonality().wakeName;
   // Before voices were per look: the one picked becomes the current look's.
   for (const [one, each] of [['geminiVoice', 'geminiVoices'], ['studioVoice', 'studioVoices']]) {
     if (!(one in config)) continue;
@@ -1909,8 +1910,10 @@ function setLook(l) {
   if (changed && session?.messages.length) { session.looks = lookSeen(session.looks, was); saveSession(session); }
   // Personality and look are one choice (personalities.mjs): saving only the look left the old personality
   // to win at startup, silently reverting the visual (and desyncing name/prompt from the avatar).
-  config.look = l; config.personality = l; saveConfig();
+  config.look = l; config.personality = l; config.wakeName = activePersonality().wakeName; saveConfig();
   agentStale = true; // its name is in the prompt
+  // Update the running voice helper's wake phrase immediately without restarting or duplicating the mic stream.
+  voiceConfig();
   // Each look has its own voice with every service.
   if (tts().id === 'fish') speech.setVoice(lookVoice());
   else if (tts().id === 'gemini') speech.setVoice(geminiVoice());
@@ -2462,7 +2465,7 @@ const voiceConfig = () => {
     sound: !!config.sound,
     wake: WAKE_OK && !!config.wakeWord,
     wakeName: wakeName(config),
-    clap: WAKE_OK && !!config.wakeWord && config.clapWake !== false,
+    clap: WAKE_OK && config.clapWake !== false,
     clapSensitivity: typeof config.clapSensitivity === 'number' ? config.clapSensitivity : 0.5,
     clapMinMs: config.clapMinMs ?? 150,
     clapMaxMs: config.clapMaxMs ?? 700,

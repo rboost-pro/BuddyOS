@@ -1,5 +1,7 @@
-// The wake word's name, chosen by the user ("Hey Jarvis"). The voice helper (voice/main.swift, WakeWord.setName) applies
-// the same rule; this one turns a typed name into one to save, or says why not, before it gets that far.
+// The wake word's name, driven by the active personality (JARVIS -> "Hey Jarvis", FRIDAY -> "Hey Friday",
+// ULTRON -> "Hey Ultron"). The voice helper (voice-win/src/wake.rs, WakeWord::set_name) applies the same rule.
+import { getPersonality } from './personalities.mjs';
+
 export const DEFAULT_WAKE_NAME = 'Jarvis';
 // Words people say all the time: as a wake name, "Hey there"-style chatter would wake Roamies.
 const COMMON = new Set(['hello', 'there', 'okay', 'yeah', 'thanks', 'sorry', 'right', 'what', 'this', 'that', 'with', 'have',
@@ -19,4 +21,8 @@ export function cleanWakeName(raw) {
   return { ok: true, name: w[0].toUpperCase() + w.slice(1).toLowerCase() };
 }
 
-export const wakeName = (config) => config?.wakeName || DEFAULT_WAKE_NAME;
+export const wakeName = (config) => {
+  const p = config?.personality ?? config?.look;
+  if (p != null) return getPersonality(p).wakeName;
+  return config?.wakeName || DEFAULT_WAKE_NAME;
+};

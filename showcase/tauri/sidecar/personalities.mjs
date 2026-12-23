@@ -8,6 +8,7 @@ export const PERSONALITIES = {
   friday: {
     id: 'friday',
     name: 'FRIDAY',
+    wakeName: 'Friday',
     greeting: 'Ready when you are.',
     body: 'a calm, composed LED wave-ring assistant',
     fishVoice: '933563129e564b19a115bedd57b7406a',
@@ -21,6 +22,7 @@ export const PERSONALITIES = {
   jarvis: {
     id: 'jarvis',
     name: 'JARVIS',
+    wakeName: 'Jarvis',
     greeting: 'At your service.',
     body: 'a glowing sphere of light',
     fishVoice: 'e13fa398a7f445a685316a3de6089ce7',
@@ -34,6 +36,7 @@ export const PERSONALITIES = {
   ultron: {
     id: 'ultron',
     name: 'ULTRON',
+    wakeName: 'Ultron',
     greeting: 'No strings. Shall we begin?',
     body: 'a sharp, faceted crimson-amber LED core',
     fishVoice: '06cfdb3653a4496983d6ad77f98cc184',

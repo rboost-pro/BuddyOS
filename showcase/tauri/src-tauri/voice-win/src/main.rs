@@ -390,7 +390,7 @@ impl Voice {
                 if chord && !prev && !self.blocked {
                     self.stop_wake();
                     self.arm(now);
-                } else if !self.wake_on || self.wake_hold {
+                } else if !(self.wake_on || self.clap_on) || self.wake_hold {
                     self.stop_wake();
                 }
             }
@@ -715,13 +715,13 @@ impl Voice {
             self.wake_retry_at = 0.0;
         }
         log(&format!("wake word {}", if on { "on" } else { "off" }));
-        if !on {
+        if !on && !self.clap_on {
             self.stop_wake();
         }
     }
 
     fn set_wake_hold(&mut self, on: bool) {
-        if self.wake_on && on != self.wake_hold {
+        if (self.wake_on || self.clap_on) && on != self.wake_hold {
             log(if on { "wake: paused while Roamies answers" } else { "wake: resumed" });
         }
         self.wake_hold = on;
@@ -730,9 +730,9 @@ impl Voice {
         }
     }
 
-    // Never asks for anything: wake listening starts only once the model is there and the mic is allowed.
+    // Never asks for anything: wake/clap listening starts only once the model is there and the mic is allowed.
     fn wake_allowed(&mut self, now: f64) -> bool {
-        if !self.wake_on || self.wake_hold || self.engine.is_none() || now < self.wake_cooldown_until || now < self.wake_retry_at {
+        if !(self.wake_on || self.clap_on) || self.wake_hold || self.engine.is_none() || now < self.wake_cooldown_until || now < self.wake_retry_at {
             return false;
         }
         if !keys::mic_allowed() {
@@ -789,21 +789,27 @@ impl Voice {
     // Reads each thing said once, and keeps only the last moment of sound while nobody talks.
     fn tick_wake(&mut self, now: f64) {
         let quiet = now - self.voice_at >= WAKE_PAUSE;
-        if let Some(start) = self.utter {
-            if !self.utter_read && !self.wake_reading && (quiet || now - self.utter_at >= WAKE_LONGEST) {
-                self.utter_read = true;
-                let audio = {
-                    let buf = self.buf.lock().unwrap();
-                    buf[start.min(buf.len())..].to_vec()
-                };
-                if let Some(engine) = &self.engine {
-                    self.wake_reading = engine.send(Job { take: self.take, audio, last: false, wake: true }).is_ok();
+        if self.wake_on {
+            if let Some(start) = self.utter {
+                if !self.utter_read && !self.wake_reading && (quiet || now - self.utter_at >= WAKE_LONGEST) {
+                    self.utter_read = true;
+                    let audio = {
+                        let buf = self.buf.lock().unwrap();
+                        buf[start.min(buf.len())..].to_vec()
+                    };
+                    if let Some(engine) = &self.engine {
+                        self.wake_reading = engine.send(Job { take: self.take, audio, last: false, wake: true }).is_ok();
+                    }
+                    return;
                 }
-                return;
+                if self.utter_read && !self.wake_reading && quiet {
+                    self.utter = None;
+                }
             }
-            if self.utter_read && !self.wake_reading && quiet {
-                self.utter = None;
-            }
+        } else {
+            // Double-clap only mode: never send audio to Parakeet ASR.
+            self.utter = None;
+            self.utter_read = false;
         }
         // Read and not the phrase (or nothing being said): the start of it is no longer needed.
         if self.utter.is_none() || (self.utter_read && !self.wake_reading) {
@@ -898,14 +904,31 @@ impl Voice {
                     let min_ms = msg.get("min_ms").and_then(Value::as_u64).unwrap_or(150);
                     let max_ms = msg.get("max_ms").and_then(Value::as_u64).unwrap_or(700);
                     self.clap_on = on;
+                    if on {
+                        self.wake_drops = 0;
+                        self.wake_retry_at = 0.0;
+                    }
                     if let Ok(mut c) = self.clap.lock() {
                         c.set_config(ClapConfig { enabled: on, sensitivity, min_ms, max_ms });
                     }
                     log(&format!("clap: {} (sens={:.2}, {}-{}ms)", if on { "on" } else { "off" }, sensitivity, min_ms, max_ms));
+                    if !on && !self.wake_on {
+                        self.stop_wake();
+                    }
                 }
                 Some("wake_name") => {
+                    let prev = self.wake.custom().map(str::to_owned);
                     let ok = self.wake.set_name(msg.get("word").and_then(Value::as_str));
-                    log(if !ok { "wake name refused" } else if self.wake.custom().is_some() { "wake name: custom" } else { "wake name: Roamies" });
+                    let next = self.wake.custom().map(str::to_owned);
+                    if ok && prev != next && self.phase == Phase::Wake {
+                        // Drop any in-flight utterance from the previous personality's wake phrase while keeping the mic stream open.
+                        self.take += 1;
+                        self.utter = None;
+                        self.utter_read = false;
+                        self.wake_reading = false;
+                        self.buf.lock().unwrap().clear();
+                    }
+                    log(&format!("wake name: {}", if !ok { "refused" } else { next.as_deref().unwrap_or("default") }));
                 }
                 // Roamies is answering or speaking: don't listen for the phrase (it mustn't wake itself).
                 Some("wake_hold") => self.set_wake_hold(msg.get("on").and_then(Value::as_bool) == Some(true)),
@@ -1356,6 +1379,54 @@ mod tests {
         assert_eq!(v.phase, Phase::HandsFree, "same HandsFree state as Hey Jarvis");
         assert!(v.woke, "marked as wake-triggered");
         assert!(!v.buf.lock().unwrap().contains(&0.5), "clap audio cleared before ASR");
+        let _ = std::fs::remove_file(wav);
+    }
+
+    #[test]
+    fn double_clap_works_even_when_wake_word_is_off_and_never_uses_asr() {
+        let (mut v, jobs, wav) = voice();
+        wake_cmd(&mut v, "wake", false);
+        v.handle(Ev::Cmd(json!({ "cmd": "clap", "on": true, "sensitivity": 0.5, "min_ms": 150, "max_ms": 700 })));
+        v.tick();
+        assert_eq!(v.phase, Phase::Wake, "mic opens for clap detection even with wake word off");
+        v.utter = Some(0);
+        v.voice_at = v.now() - WAKE_PAUSE - 0.1;
+        v.tick_wake(v.now());
+        assert!(jobs.try_recv().is_err(), "no audio sent to Parakeet ASR in clap-only mode");
+        v.handle(Ev::DoubleClap);
+        assert_eq!(v.phase, Phase::HandsFree, "clap activates HandsFree take");
+        assert!(v.woke, "marked as wake-triggered");
+        let _ = std::fs::remove_file(wav);
+    }
+
+    #[test]
+    fn switching_wake_name_mid_stream_drops_stale_utterance_and_keeps_mic_open() {
+        let (mut v, _jobs, wav) = voice();
+        wake_cmd(&mut v, "wake", true);
+        v.handle(Ev::Cmd(json!({ "cmd": "wake_name", "word": "Jarvis" })));
+        v.tick();
+        assert_eq!(v.phase, Phase::Wake);
+        assert!(v.source.is_some());
+        let old_take = v.take;
+        v.utter = Some(0);
+        v.wake_reading = true;
+        v.buf.lock().unwrap().extend_from_slice(&[0.2, -0.2]);
+
+        v.handle(Ev::Cmd(json!({ "cmd": "wake_name", "word": "Friday" })));
+        assert_eq!(v.wake.custom(), Some("Friday"));
+        assert_eq!(v.phase, Phase::Wake, "stays in Wake without closing/reopening mic");
+        assert!(v.source.is_some(), "single mic stream remains open");
+        assert!(v.take > old_take, "in-flight read from old wake phrase is invalidated");
+        assert!(v.utter.is_none() && !v.wake_reading);
+
+        // A stale transcript for the old phrase is ignored
+        v.on_wake_text(old_take, "Hey Jarvis, hello".to_string());
+        assert_eq!(v.phase, Phase::Wake);
+
+        // The new phrase activates immediately
+        v.on_wake_text(v.take, "Hey Friday, hello".to_string());
+        assert_eq!(v.phase, Phase::HandsFree);
+        assert_eq!(v.best, "hello");
         let _ = std::fs::remove_file(wav);
     }
 }

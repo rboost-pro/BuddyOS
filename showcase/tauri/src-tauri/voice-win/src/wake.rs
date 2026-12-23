@@ -264,4 +264,36 @@ mod tests {
         check(&w, "Hey Jarvis", None);
         assert!(w.set_name(None));
     }
+
+    #[test]
+    fn personality_specific_wake_phrases_isolate_correctly() {
+        let mut w = WakeWord::default();
+
+        // JARVIS accepts only "Hey Jarvis"
+        assert!(w.set_name(Some("Jarvis")));
+        assert_eq!(w.custom(), Some("Jarvis"));
+        check(&w, "Hey Jarvis, status report", Some("status report"));
+        check(&w, "Hey Friday, status report", None);
+        check(&w, "Hey Ultron, status report", None);
+
+        // FRIDAY accepts only "Hey Friday"
+        assert!(w.set_name(Some("Friday")));
+        assert_eq!(w.custom(), Some("Friday"));
+        check(&w, "Hey Friday, status report", Some("status report"));
+        check(&w, "Hey Jarvis, status report", None);
+        check(&w, "Hey Ultron, status report", None);
+
+        // ULTRON accepts only "Hey Ultron"
+        assert!(w.set_name(Some("Ultron")));
+        assert_eq!(w.custom(), Some("Ultron"));
+        check(&w, "Hey Ultron, status report", Some("status report"));
+        check(&w, "Hey Jarvis, status report", None);
+        check(&w, "Hey Friday, status report", None);
+
+        // Switching back to JARVIS restores "Hey Jarvis" and rejects old phrases
+        assert!(w.set_name(Some("Jarvis")));
+        check(&w, "Hey Jarvis", Some(""));
+        check(&w, "Hey Ultron", None);
+        check(&w, "Hey Friday", None);
+    }
 }

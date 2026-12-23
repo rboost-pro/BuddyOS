@@ -11,7 +11,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg?style=for-the-badge" alt="AGPL-3.0 License"></a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11">
-  <img src="https://img.shields.io/badge/Version-0.2.0-78ffe2?style=for-the-badge" alt="Version 0.2.0">
+  <img src="https://img.shields.io/badge/Version-0.3.0-78ffe2?style=for-the-badge" alt="Version 0.3.0">
 </p>
 
 BuddyOS is a desktop AI companion built with Tauri 2 and a local Node.js sidecar. It lives in your system tray, responds to typed shortcuts, offline wake words (**"Hey Jarvis"**), or a **double-clap**, keeps memory isolated per project workspace, and integrates with your preferred local or cloud AI models.
@@ -117,7 +117,7 @@ node showcase/tauri/sidecar/cli.mjs doctor --json
 
 ## Installation
 
-1. Download `BuddyOS_0.2.0_x64-setup.exe` from the release assets.
+1. Download `BuddyOS_0.3.0_x64-setup.exe` from the release assets.
 2. Verify its SHA-256 checksum (published with the release).
 3. Run the installer. Because the installer is not code-signed yet, Windows SmartScreen may show a warning on first run (**More info → Run anyway**).
 4. Launch BuddyOS from the Start menu or system tray and complete onboarding.
@@ -161,7 +161,7 @@ cargo test --manifest-path showcase/tauri/src-tauri/hands-win/Cargo.toml --bin b
 ## Known Limitations
 
 - The Windows installer is currently unsigned (SmartScreen prompt on first run).
-- No auto-update server endpoint is configured in `0.2.0`; update checks cleanly report `unconfigured`.
+- No auto-update server endpoint is configured in `0.3.0`; update checks cleanly report `unconfigured`.
 - Voice activation requires Voice Control and the offline Parakeet speech model to be present.
 - `@anthropic-ai/claude-agent-sdk` is proprietary; review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before redistributing compiled binaries.
 

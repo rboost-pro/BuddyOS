@@ -1,6 +1,6 @@
 {
   "name": "buddyos-sidekick",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The BuddyOS agent: a Node sidecar and CLI for the BuddyOS desktop app",
   "private": true,
   "type": "module",

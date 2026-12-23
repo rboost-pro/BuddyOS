@@ -1,0 +1,21 @@
+{
+  "project": "BuddyOS",
+  "version": "0.2.0",
+  "features": [
+    { "id": "core-assistant", "area": "Core", "files": ["showcase/tauri/sidecar/sidekick.mjs", "showcase/tauri/sidecar/lite.mjs"] },
+    { "id": "chat-efficiency", "area": "Core", "files": ["showcase/tauri/sidecar/chat.mjs", "showcase/tauri/sidecar/test/chat.test.mjs"] },
+    { "id": "model-migration", "area": "Core", "files": ["showcase/tauri/sidecar/models.mjs", "showcase/tauri/sidecar/test/models.test.mjs"] },
+    { "id": "model-routing", "area": "Core", "files": ["showcase/tauri/sidecar/route.mjs", "showcase/tauri/sidecar/subagents.mjs"] },
+    { "id": "personalities", "area": "Personality", "files": ["showcase/tauri/sidecar/personalities.mjs", "showcase/roamies/theme.js", "showcase/roamies/jarvis.js", "showcase/roamies/friday.js", "showcase/roamies/ultron.js", "showcase/tauri/sidecar/test/personality.test.mjs", "showcase/tauri/sidecar/test/theme.test.mjs"] },
+    { "id": "companion-overlay", "area": "UI", "files": ["showcase/desktop.html", "showcase/roamies/host.js", "showcase/roamies/10-dither.js", "showcase/roamies/notch.js", "showcase/tauri/sidecar/test/notch-personality.test.mjs"] },
+    { "id": "tray-menu", "area": "UI", "files": ["showcase/tauri/sidecar/traymenu.mjs", "showcase/tauri/sidecar/test/traymenu.test.mjs"] },
+    { "id": "settings-panel", "area": "UI", "files": ["showcase/panel/panel.js", "showcase/tauri/sidecar/test/settings-v2.test.mjs"] },
+    { "id": "voice-and-wake", "area": "Voice", "files": ["showcase/tauri/src-tauri/src/voice.rs", "showcase/tauri/src-tauri/src/voice_test.rs", "showcase/tauri/src-tauri/voice-win/src/main.rs", "showcase/tauri/src-tauri/voice-win/src/wake.rs", "showcase/tauri/src-tauri/voice-win/src/clap.rs", "showcase/tauri/sidecar/wakename.mjs", "showcase/tauri/sidecar/voicemodel.mjs", "showcase/tauri/sidecar/test/wake-personality.test.mjs"] },
+    { "id": "workspaces-memory", "area": "Memory", "files": ["showcase/tauri/sidecar/workspaces.mjs", "showcase/tauri/sidecar/store.mjs", "showcase/tauri/sidecar/test/workspace.test.mjs", "showcase/tauri/sidecar/test/workspace-adversarial.test.mjs"] },
+    { "id": "computer-use", "area": "Automation", "files": ["showcase/tauri/src-tauri/hands-win/src/main.rs", "showcase/tauri/src-tauri/hands-win/src/logic.rs", "showcase/tauri/src-tauri/hands-win/src/act_test.rs"] },
+    { "id": "skills-mcp", "area": "Extensibility", "files": ["showcase/tauri/sidecar/skills.mjs", "showcase/tauri/sidecar/agents.mjs"] },
+    { "id": "cli-ipc", "area": "CLI", "files": ["showcase/tauri/sidecar/cli.mjs", "showcase/tauri/sidecar/ipc.mjs", "showcase/tauri/sidecar/test/cli.test.mjs"] },
+    { "id": "doctor", "area": "Diagnostics", "files": ["showcase/tauri/sidecar/doctor.mjs", "showcase/tauri/sidecar/test/doctor.test.mjs"] },
+    { "id": "installer", "area": "Release", "files": ["showcase/tauri/src-tauri/tauri.conf.json", "showcase/tauri/src-tauri/windows/nsis-hooks.nsh", "showcase/tauri/sidecar/bundle.sh"] }
+  ]
+}

@@ -41,6 +41,17 @@ async function runSidecar(root, commands = []) {
       child.kill();
       resolve({ voiceConfigs, wakeHolds });
     };
+    let sentCommands = false;
+    const sendCommands = () => {
+      if (sentCommands || commands.length === 0) return;
+      sentCommands = true;
+      let delay = 100;
+      for (const cmd of commands) {
+        setTimeout(() => child.stdin.write(JSON.stringify(cmd) + '\n'), delay);
+        delay += 350;
+      }
+      setTimeout(finish, delay + 800);
+    };
     child.stdout.on('data', (d) => {
       buf += d.toString();
       let i;
@@ -53,21 +64,13 @@ async function runSidecar(root, commands = []) {
           if (m.type === 'voice_config') {
             voiceConfigs.push(m);
             if (commands.length === 0) setTimeout(finish, 150);
+            else sendCommands();
           }
           if (m.type === 'wake_hold') wakeHolds.push(m);
         } catch {}
       }
     });
-    if (commands.length > 0) {
-      let delay = 2200;
-      for (const cmd of commands) {
-        setTimeout(() => child.stdin.write(JSON.stringify(cmd) + '\n'), delay);
-        delay += 400;
-      }
-      setTimeout(finish, delay + 1000);
-    } else {
-      setTimeout(finish, 6000);
-    }
+    setTimeout(finish, 8000);
   });
 }
 

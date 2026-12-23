@@ -1,6 +1,6 @@
 {
   "project": "BuddyOS",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "features": [
     { "id": "core-assistant", "area": "Core", "files": ["showcase/tauri/sidecar/sidekick.mjs", "showcase/tauri/sidecar/lite.mjs"] },
     { "id": "chat-efficiency", "area": "Core", "files": ["showcase/tauri/sidecar/chat.mjs", "showcase/tauri/sidecar/test/chat.test.mjs"] },

@@ -8,7 +8,6 @@ import { Agent } from '@kenkaiiii/gg-agent';
 import { pointScale, registerRuntimeModels } from '@kenkaiiii/gg-core';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
-import { ClaudeCodeAgent } from './claudecode.mjs';
 import { agentEvents } from './agentstream.mjs';
 import { createTools } from './tools.mjs';
 import { leanTools } from './lean.mjs';
@@ -66,16 +65,15 @@ export function trimRun(msgs, budgetChars) {
 
 async function run({ agent: a, model: md, content }) {
   allow = a.allow !== false;
-  route = md.route === 'claude-code' ? 'claude-code' : 'api';
+  route = 'api';
   let result = null;
   const { tools: all } = createTools({
     allowActions: () => allow, ui: () => {}, openUrl: () => {}, onCommitments: () => {}, showList: () => {}, fmtWhen: (ms) => new Date(ms).toLocaleString(),
     commitmentsText: () => '', userName: a.userName || 'The user', workdir: a.dir, own: a.dir, pointScale: () => pointScale(md.model ?? ''),
     ask: (opts, signal) => request({ t: 'ask', question: String(opts?.placeholder ?? '').slice(0, 300) }, signal).then((yes) => (yes ? 'yes' : null)),
-    // web_search's side search runs on the same Anthropic sign-in as this agent; other providers use the keyless engines.
+    // web_search's side search runs on an Anthropic API key if configured; other providers use keyless DuckDuckGo.
     sideSearch: async () => {
       if (md.provider !== 'anthropic') return null;
-      if (route === 'claude-code') return { cc: md.cc, cwd: a.dir };
       const c = await request({ t: 'creds' });
       return c?.apiKey ? { apiKey: c.apiKey, baseUrl: md.baseUrl } : null;
     },
@@ -109,7 +107,6 @@ async function run({ agent: a, model: md, content }) {
   };
   const Fake = process.env.ROAMIES_FAKE_AGENT ? (await import(pathToFileURL(process.env.ROAMIES_FAKE_AGENT).href)).default : null;
   if (Fake) agent = new Fake({ ...common, provider: md.provider });
-  else if (route === 'claude-code') agent = new ClaudeCodeAgent({ ...common, executable: md.cc.executable, env: md.cc.env, cwd: a.dir });
   else {
     agent = new Agent({
       ...common, provider: md.provider, maxTurnExtensions: 0, baseUrl: md.baseUrl, transportSessionId: a.id ? `roamies-agent-${a.id}` : undefined,

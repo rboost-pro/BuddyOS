@@ -7,10 +7,9 @@ BuddyOS is an independent derivative work based on **Roamies** (originally autho
 | [Roamies](https://github.com/KenKaiii/Roamies) (upstream base) | Desktop shell, sidecar, voice & hands helpers, overlay | AGPL-3.0 |
 | [Tauri](https://tauri.app) 2 (`tauri` 2.12.7, `tauri-build` 2.7.6) and plugins `tauri-plugin-single-instance`, `tauri-plugin-updater` | Desktop shell (`showcase/tauri/src-tauri/Cargo.toml`) | MIT OR Apache-2.0 |
 | [Node.js](https://nodejs.org) v24.22.2 (including `node:sqlite`) | Bundled runtime for the sidecar (`showcase/tauri/sidecar/fetch-node.sh`) | MIT |
-| [@kenkaiiii/gg-agent](https://github.com/KenKaiii/gg-framework), `gg-ai`, `gg-core`, `ggcoder` 5.109.0 | Agent framework in the sidecar | AGPL-3.0-only |
+| [@kenkaiiii/gg-agent](https://github.com/KenKaiii/gg-framework), `gg-ai`, `gg-core` 5.109.0 | Agent framework in the sidecar | AGPL-3.0-only |
+| [@modelcontextprotocol/client](https://github.com/modelcontextprotocol/typescript-sdk) 2.4.0 | MCP client transport in the sidecar (`mcp-client.mjs`) | Apache-2.0 |
 | [zod](https://zod.dev) 4.6.7 | Schema validation in the sidecar | MIT |
-| [@anthropic-ai/claude-agent-sdk](https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk) 0.3.321 | Optional Claude sign-in support in the sidecar | Proprietary ("© Anthropic PBC. All rights reserved.", not open source; see distribution note below) |
-| Claude Code | Downloaded at sign-in with Claude, not bundled | Anthropic's terms |
 | [Doto](https://github.com/oliverlalan/Doto), [Martian Mono](https://github.com/evilmartians/mono) and [Readex Pro](https://github.com/ThomasJockin/readexpro) fonts | Text in the app | SIL Open Font License 1.1 (`showcase/onboarding/fonts/`) |
 | [Natural Earth](https://www.naturalearthdata.com) 1:110m countries | Country outlines (`showcase/roamies/world.js`, `sidecar/countries.mjs`) | Public domain |
 | [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), [ONNX export by istupakov](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx) | Windows speech model, downloaded at setup, not bundled | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
@@ -20,7 +19,7 @@ BuddyOS is an independent derivative work based on **Roamies** (originally autho
 
 ## Distribution Note
 
-`@anthropic-ai/claude-agent-sdk` is proprietary (not open source). If distributing compiled binaries publicly under AGPL-3.0, review compatibility or disable/externalise the proprietary Claude sign-in adapter before publishing release artifacts.
+As of BuddyOS `v0.3.0` (`feature/remove-claude-agent-sdk`), `@anthropic-ai/claude-agent-sdk` and `@kenkaiiii/ggcoder` have been completely removed from the dependency tree and bundled sidecar. All runtime dependencies are open source under AGPL-3.0, Apache-2.0, MIT, SIL OFL 1.1, or public domain (plus Microsoft Visual C++ redistributable DLLs).
 
 ## Full Dependency Audit
 

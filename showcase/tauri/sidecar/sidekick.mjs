@@ -3303,9 +3303,7 @@ startIpcServer(async (cmd, args = {}) => {
     const target = args?.sub?.toLowerCase();
     if (!target) return { personality: activePersonality().id };
     if (!['friday', 'jarvis', 'ultron'].includes(target)) throw new Error(`Invalid personality: ${target}`);
-    config.personality = target;
-    config.look = target;
-    saveConfig();
+    setLook(target);
     agent = null;
     overlays();
     panel();

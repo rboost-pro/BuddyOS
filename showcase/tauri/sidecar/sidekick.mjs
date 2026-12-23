@@ -37,6 +37,7 @@ import { saveCardImage } from './cardimage.mjs';
 import { cleanWakeName, wakeName } from './wakename.mjs';
 import { chatHistory } from './chat.mjs';
 import { updateModelPicks } from './models.mjs';
+import { menuItems } from './traymenu.mjs';
 import { KEY_NAME as SYNC_KEY, MIN_PASSPHRASE, checkFolder, folderReady, merge as syncMerge, newDevice, prepareFolder, readRemotes, suggestFolders, tooMuchGone, writeOwn } from './sync.mjs';
 import { EMOTES, EchoFilter, ReplyStream } from './reply.mjs';
 import { downloadModel, isReady, modelDir, sizeLabel, totalBytes } from './voicemodel.mjs';
@@ -2349,20 +2350,18 @@ async function saveDiagnostics() {
 // The right-click menu: the basics. Everything else (memory, model, settings, updates) is in the panel.
 function menu() {
   const current = getModel(config.model);
-  const status = busy ? `${lookName()} is working…` : loggingIn ? `Signing in to ${PROVIDER_LABELS[loggingIn]}…` : current ? `${current.name} · ${PROVIDER_LABELS[config.provider] ?? config.provider}` : 'Not signed in';
-  const items = [
-    { id: 'status', label: status, enabled: false },
-    { sep: true },
-    { id: 'panel', label: 'Open Panel…' },
-    { id: 'show', label: `Show ${lookName()}`, ...(HOTKEYS_OK ? { accel: keys().summon } : {}) },
-    { id: 'ask', label: `Ask ${lookName()}…`, enabled: !busy },
-    ...(SNAP_OK ? [{ id: 'snap', label: 'Ask About an Area…', accel: keys().snap }] : []),
-    { id: 'stop', label: 'Stop', enabled: busy },
-    { id: 'diagnostics', label: 'Save Diagnostics…', enabled: !diagnosing },
-    ...(update.available ? [{ sep: true }, { id: 'install_update', label: update.page ? `Get BuddyOS ${update.available}…` : update.installing ? `Installing ${update.available}…` : `Install Update ${update.available} and Restart`, enabled: !update.installing }] : []),
-    { sep: true },
-    { id: 'quit', label: 'Quit BuddyOS' },
-  ];
+  const items = menuItems({
+    look: lookName(),
+    busy,
+    loggingIn: loggingIn ? PROVIDER_LABELS[loggingIn] : null,
+    model: current ? current.name : null,
+    workspace: config.workspace || 'default',
+    snap: SNAP_OK,
+    keys: HOTKEYS_OK ? keys() : null,
+    update,
+    diagnosing,
+    mac: MAC,
+  });
   send({ type: 'menu', items });
   panel();
 }

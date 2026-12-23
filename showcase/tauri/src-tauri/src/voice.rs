@@ -24,8 +24,41 @@ thread_local! {
 /// How the voice helper last ended on its own, and how many times it has, for diagnostics.
 static VOICE_EXIT: std::sync::Mutex<Option<(Value, u32)>> = std::sync::Mutex::new(None);
 
+fn note_exit(slot: &mut Option<(Value, u32)>, how: Value) {
+    let times = slot.as_ref().map_or(0, |(_, n)| *n) + 1;
+    *slot = Some((how, times));
+}
+
+fn exit_summary(slot: Option<&(Value, u32)>) -> Value {
+    slot.map(|(how, times)| json!({ "last": how, "times": times })).unwrap_or(Value::Null)
+}
+
 pub(crate) fn last_voice_exit() -> Value {
-    VOICE_EXIT.lock().ok().and_then(|e| e.clone()).map(|(how, times)| json!({ "last": how, "times": times })).unwrap_or(Value::Null)
+    VOICE_EXIT.lock().ok().map(|e| exit_summary(e.as_ref())).unwrap_or(Value::Null)
+}
+
+/// Maps a voice-helper event to the message forwarded to the sidecar, if any.
+fn for_sidecar(msg: &Value) -> Option<Value> {
+    match msg.get("type").and_then(Value::as_str) {
+        Some("state") => Some(json!({ "type": "voice_state", "state": msg.get("state"), "mode": msg.get("mode") })),
+        Some("final") => Some(json!({ "type": "voice", "text": msg.get("text"), "area": msg.get("area"), "ms": msg.get("ms"), "via": msg.get("via") })),
+        Some("error") => {
+            let mut m = msg.clone();
+            m["type"] = json!("voice_error");
+            Some(m)
+        }
+        Some("lang") => {
+            let mut m = msg.clone();
+            m["type"] = json!("voice_lang");
+            Some(m)
+        }
+        Some("mics") => {
+            let mut m = msg.clone();
+            m["type"] = json!("voice_mics");
+            Some(m)
+        }
+        _ => None,
+    }
 }
 
 pub(crate) fn voice_binary() -> Option<PathBuf> {
@@ -90,8 +123,7 @@ pub(crate) fn start_voice(app: &AppHandle) {
                         let how = exit_info(status);
                         eprintln!("voice helper exited: {how}");
                         if let Ok(mut e) = VOICE_EXIT.lock() {
-                            let times = e.as_ref().map_or(0, |(_, n)| *n) + 1;
-                            *e = Some((how, times));
+                            note_exit(&mut e, how);
                         }
                     }
                 }
@@ -288,34 +320,14 @@ fn handle_voice(app: &AppHandle, msg: Value) {
         return;
     }
     match msg.get("type").and_then(Value::as_str) {
-        Some("state") => {
-            to_overlays(app, &ui);
-            // mode: what started a take ("hold", "handsfree", "wake"); the wake word starts a live conversation (live.mjs).
-            to_sidecar(app, &json!({ "type": "voice_state", "state": msg.get("state"), "mode": msg.get("mode") }));
-        }
-        Some("partial") | Some("level") => to_overlays(app, &ui),
-        Some("final") => {
-            to_overlays(app, &ui);
-            // area: the part of the screen marked with the pen while talking (a PNG, its rect and the strokes).
-            to_sidecar(app, &json!({ "type": "voice", "text": msg.get("text"), "area": msg.get("area"), "ms": msg.get("ms"), "via": msg.get("via") }));
-        }
-        Some("error") => {
-            let mut m = msg.clone();
-            m["type"] = json!("voice_error");
-            to_sidecar(app, &m);
-        }
-        // The speech language the helper settled on: its engine, and whether Apple's servers do the recognising.
-        Some("lang") => {
-            let mut m = msg.clone();
-            m["type"] = json!("voice_lang");
-            to_sidecar(app, &m);
-        }
-        // The mic list, for the panel's picker.
-        Some("mics") => {
-            let mut m = msg.clone();
-            m["type"] = json!("voice_mics");
-            to_sidecar(app, &m);
-        }
+        Some("state") | Some("partial") | Some("level") | Some("final") => to_overlays(app, &ui),
         _ => {}
     }
+    if let Some(m) = for_sidecar(&msg) {
+        to_sidecar(app, &m);
+    }
 }
+
+#[cfg(test)]
+#[path = "voice_test.rs"]
+mod tests;

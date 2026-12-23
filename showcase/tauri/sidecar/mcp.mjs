@@ -181,7 +181,7 @@ export function createMcp({ file = path.join(DIR, 'mcp.json'), secrets, manager 
   return { ready, probe, add, remove, setEnabled, login, status, liveText, tools, tool, importable, has: (name) => !!read().mcpServers[name], dispose: async () => { await mgr?.dispose?.().catch(() => {}); } };
 }
 
-// gg's client, loaded only when a connection is first needed.
+// KenKaiii's GG Coder MCP client (includes McpToolGuard & OAuth), loaded only when a connection is first needed.
 async function defaultManager() {
   const { MCPClientManager } = await import('@kenkaiiii/ggcoder/mcp');
   return new MCPClientManager();

@@ -8,15 +8,14 @@ import { BUDDYOS_DIR, CONFIG_PATH, DATA_DIR } from './datadir.mjs';
 import { startIpcServer } from './ipc.mjs';
 import { createWorkspaceManager } from './workspaces.mjs';
 import { Agent } from '@kenkaiiii/gg-agent';
-import { ClaudeCodeAgent, claudeCodeInstaller, closeSpare } from './claudecode.mjs';
 import { SAFE, checkDrawAction, checkLink, checkMcpCall, checkOpen, checkRead, checkWrite, isYes, redactArgs } from './safety.mjs';
 import { agentsRoot, createAgents, holdAfterLaunch, newsDesk, wantsAgent } from './agents.mjs';
 import { agentEvents, stallWatch } from './agentstream.mjs';
 import { CATALOG_PROVIDERS, createCatalogs } from './catalogs.mjs';
 import {
-  AUTH_PROVIDERS, AuthStorage, CHATGPT_USAGE_URL, OPENAI_CHATGPT_KEY, apiKeyStorageKeys, claudeCodeEnv, dualAuthProvider, ensureClaudeCodeBinary, getAuthStorageKeys, getContextWindow, getDefaultModel, getModel,
-  getModelsForProvider, getSupportedThinkingLevels, loginChatGPT, ollamaServedContext, parseLocalModelId, pointScale, registerRuntimeModels, resolveClaudeCodeBinary, revokeChatGPTSignIn, signInWithClaudeCode,
-  signOutOfClaudeCode, storageKeyProvider,
+  AUTH_PROVIDERS, AuthStorage, CHATGPT_USAGE_URL, OPENAI_CHATGPT_KEY, apiKeyStorageKeys, dualAuthProvider, getAuthStorageKeys, getContextWindow, getDefaultModel, getModel,
+  getModelsForProvider, getSupportedThinkingLevels, loginChatGPT, ollamaServedContext, parseLocalModelId, pointScale, registerRuntimeModels, revokeChatGPTSignIn,
+  storageKeyProvider,
 } from '@kenkaiiii/gg-core';
 import { execFile, execFileSync, fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -116,7 +115,6 @@ try { mkdirSync(WORKDIR, { recursive: true }); } catch (e) { console.error(`[wor
 // The only sign-ins: Claude runs through Claude Code (downloaded once, about 140 MB; it keeps the token, auth.json
 // a marker), ChatGPT is Continue with ChatGPT. Everything else, Kimi, Grok and Gemini included, takes an API key.
 const OAUTH = {
-  anthropic: (cb, signal) => signInWithClaudeCode(auth, cb, { signal }),
   // The current sign-in's ID token skips OpenAI's account picker.
   openai: async (cb, signal) => { const previous = await auth.getCredentials(OPENAI_CHATGPT_KEY).catch(() => null); return loginChatGPT(cb, { ...(previous ? { previous } : {}), signal }); },
 };
@@ -423,7 +421,7 @@ async function refreshAuthNow() {
   const jobs = [];
   for (const p of MENU_PROVIDERS) jobs.push(auth.hasProviderAuth(p).catch(() => false).then(set(signedIn, p)));
   for (const p of Object.keys(OAUTH)) {
-    const check = p === 'anthropic' ? auth.hasClaudeCodeLogin() : auth.hasCredentials(dualAuthProvider(p)?.oauthKey ?? p);
+    const check = auth.hasCredentials(dualAuthProvider(p)?.oauthKey ?? p);
     jobs.push(check.catch(() => false).then(set(oauthOn, p)));
   }
   for (const meta of AUTH_PROVIDERS.filter((x) => x.methods?.includes('apikey'))) {
@@ -675,11 +673,9 @@ const { tools, hands, whereNow, frontNow: frontData, frontBounds, ink, nextTurn 
   jobs: { changed: () => { scheduleJobs(); panel(); }, run: (id) => runJob(getJob(id), { now: true }) },
   skills: { changed: () => panel(), used: (s) => { skillsUsed.add(s.slug); } },
   saveAvatarPin: (pin) => { if (pin) config.avatarPin = pin; else delete config.avatarPin; saveConfig(); },
-  // web_search's side search runs on the chat's own Anthropic sign-in; other providers use the keyless engines.
+  // web_search's side search runs on an Anthropic API key when configured; other providers use keyless DuckDuckGo.
   sideSearch: async () => {
     if (config.provider !== 'anthropic') return null;
-    const cc = await claudeCodeRoute();
-    if (cc) return { cc, cwd: WORKDIR };
     const c = await credsFor();
     return c?.accessToken ? { apiKey: c.accessToken, baseUrl: c.baseUrl } : null;
   },
@@ -947,15 +943,9 @@ const BUDGET_CAP = 120_000;
 // Tokens per request: kept tight for a quick reply out loud. The ChatGPT plan has its own windows (accountId).
 let credsAccountId;
 const requestBudget = () => Math.min(config.lite ? LITE_BUDGET : BUDGET_CAP, getContextWindow(config.model, { provider: config.provider, ...(agentRoute === 'api' && credsAccountId ? { accountId: credsAccountId } : {}) }) * 0.5);
-// Claude Code's session for this conversation, so a rebuilt agent continues it instead of starting over.
-let ccResume = null;
-const claudeCode = claudeCodeInstaller({
-  resolve: () => resolveClaudeCodeBinary(), ensure: () => ensureClaudeCodeBinary(), log: (r) => logLine('claude_code_install', r),
-});
-// The Claude Code process when Anthropic is signed in with Claude (else null: the API, with a key or another provider).
-async function claudeCodeRoute(provider = config.provider) {
-  if (provider !== 'anthropic' || !(await auth.hasClaudeCodeLogin().catch(() => false))) return null;
-  return { executable: claudeCode.binary(), env: claudeCodeEnv() };
+// Claude Code OAuth runtime was removed in v0.3.0 (Anthropic API-key authentication stays enabled via gg-agent).
+async function claudeCodeRoute() {
+  return null;
 }
 // What a new agent runs on: the provider, model and route picked right now, with the chat's thinking level.
 async function agentModel(override) {
@@ -1014,10 +1004,8 @@ function makeAgent(cc) {
   controller = new AbortController();
   const prior = forProvider(session?.messages ?? [], session?.provider, config.provider);
   if (session) { session.provider = config.provider; session.model = config.model; }
-  agentRoute = cc ? 'claude-code' : 'api';
-  // Per-operation capabilities, honestly applied: no tool support offered to a model that refuses tools
-  // (sending them is a hard 400 from Ollama), no picture-returning tools to one without vision, and Claude
-  // Code keeps its own tool set. Unknown (catalog) models keep the full set, as before.
+  agentRoute = 'api';
+  // API-key & local-model execution via gg-agent (zero Claude Agent SDK dependency).
   const caps = capabilitiesOf(config.provider, config.model);
   let toolList = config.lite ? tools.filter((t) => LITE_TOOLS.has(t.name)) : tools;
   if (!cc && caps) {
@@ -1045,15 +1033,6 @@ function makeAgent(cc) {
     thinking: thinkingFor(routed?.slot ?? 'default', config.provider, config.model),
     signal: controller.signal,
   };
-  if (cc) {
-    const sid = session?.id;
-    agent = new ClaudeCodeAgent({
-      ...common, executable: cc.executable, env: cc.env, cwd: WORKDIR, keepWarm: true,
-      resume: ccResume?.session === sid ? ccResume.state : null,
-      onResume: (state) => { ccResume = { session: sid, state }; },
-    });
-    return;
-  }
   agent = new Agent({
     ...common,
     provider: config.provider,
@@ -1822,8 +1801,7 @@ async function oauthLogin(provider, id = `l${++loginSeq}`) {
       },
     }, run.controller.signal);
     if (!live()) return;
-    // Claude Code keeps Claude's token itself (signInWithClaudeCode saved the marker).
-    if (provider !== 'anthropic') await auth.setCredentials(dualAuthProvider(provider)?.oauthKey ?? provider, creds);
+    if (provider === 'openai') await auth.setCredentials(dualAuthProvider(provider)?.oauthKey ?? provider, creds);
     await refreshAuth();
     if (!config.provider || !signedIn.get(config.provider)) { config.provider = null; ensureModel(); }
     agent = null;
@@ -1873,8 +1851,6 @@ async function signOut(provider) {
   try {
     if (provider === 'local') { for (const x of servers()) { await auth.removeLocalEndpoint(x.id); forgetLocal(x.id); } local.status.clear(); }
     else {
-      // Claude Code here is BuddyOS' own copy, so this signs only BuddyOS out.
-      if (provider === 'anthropic' && await auth.hasClaudeCodeLogin()) await signOutOfClaudeCode(auth);
       const plan = provider === 'openai' ? await auth.getCredentials(OPENAI_CHATGPT_KEY).catch(() => null) : null;
       for (const k of accountKeys(provider)) await auth.clearCredentials(k);
       if (plan) revokeChatGPTSignIn(plan).catch(() => {});
@@ -3152,7 +3128,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   if (busy) syncSession();
   agents.stopAll();
   mcp.dispose();
-  closeSpare();
+  // (Claude Code spare process removed in v0.3.0.)
   Promise.race([flushWrites(), new Promise((r) => setTimeout(r, 3000))]).finally(() => process.exit(0));
 });
 
@@ -3166,7 +3142,7 @@ let retired = (async () => {
 await retired;
 await refreshAuth();
 // Signed in with Claude, but this version's Claude Code isn't there yet (#101): fetched before the first request.
-if (oauthOn.get('anthropic')) claudeCode.start();
+// (Claude Code warm-start removed in v0.3.0 along with @anthropic-ai/claude-agent-sdk.)
 // Before ensureModel, so a local model that's picked is still there (and an OpenRouter or OpenCode one).
 if (signedIn.get('local')) await syncLocal();
 await catalogs.load();

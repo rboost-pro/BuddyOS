@@ -19,7 +19,6 @@ const FIRST = [
   'safety.test.mjs',
   'voicemodel.test.mjs',
   'agentstream.test.mjs',
-  'claudecode.test.mjs',
   'providers.test.mjs',
   'toolschema.test.mjs',
   'hands.test.mjs',

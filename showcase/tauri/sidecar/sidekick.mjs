@@ -36,6 +36,7 @@ import { CHECK_MS, DEFAULT_DISTRACTIONS, check as focusCheck, parseDistractions,
 import { saveCardImage } from './cardimage.mjs';
 import { cleanWakeName, wakeName } from './wakename.mjs';
 import { chatHistory } from './chat.mjs';
+import { updateModelPicks } from './models.mjs';
 import { KEY_NAME as SYNC_KEY, MIN_PASSPHRASE, checkFolder, folderReady, merge as syncMerge, newDevice, prepareFolder, readRemotes, suggestFolders, tooMuchGone, writeOwn } from './sync.mjs';
 import { EMOTES, EchoFilter, ReplyStream } from './reply.mjs';
 import { downloadModel, isReady, modelDir, sizeLabel, totalBytes } from './voicemodel.mjs';
@@ -192,6 +193,11 @@ let shellInfo = null; // resolves the shell's reply to it: screens, tray, panel,
   config.personality = normalizePersonality(config.personality ?? config.look);
   config.look = config.personality;
   config.wakeName = activePersonality().wakeName;
+  const migratedModels = updateModelPicks(config);
+  if (migratedModels.length) {
+    saveConfig();
+    console.log('[models] migrated retired picks:', migratedModels.join('; '));
+  }
   // Before voices were per look: the one picked becomes the current look's.
   for (const [one, each] of [['geminiVoice', 'geminiVoices'], ['studioVoice', 'studioVoices']]) {
     if (!(one in config)) continue;

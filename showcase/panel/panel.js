@@ -835,6 +835,7 @@
           act(`replies:${x}`);
         }, 'replies', { text: 'I answer in writing only.', voice: `I say my answers out loud too, in the voice below${hasKey ? '' : `. Needs a ${T} key`}.` }),
         volumeRow(),
+        toggle('Keep replies up', 'Keep reply bubbles and cards on screen until dismissed.', !!state.keepReplies, () => act('keepreplies'), 'keepreplies'),
         el('p', { className: 'sub', textContent: 'Voice provider' }),
         picks('Voice provider', Object.entries(TTS_NAMES), tts, (x) => {
           if (x !== 'voicestudio' && !state[`${x}Key`]) { ui.key = x; note(`Add a ${TTS_NAMES[x]} key to hear me talk.`); } // its key field opens with it
@@ -947,7 +948,27 @@
         toggle('Listen after reminders', needs('Mic opens after a reminder, so you can say “snooze 10 minutes”.'), v.snoozeListen, () => act('snoozelisten'), 'snoozelisten'),
         v.wake ? toggle('Wake word', needs(`Say “Hey ${v.wakeName || 'BuddyOS'}” to talk. Mic stays on.`), v.wakeWord, () => act('wakeword'), 'wakeword') : null,
         v.wake ? el('div', { className: 'setting' }, el('span', {}, 'Wake word name', el('small', { textContent: `Hey ${v.wakeName || 'BuddyOS'}` })),
-          link('Change', () => act('wakename'), { k: 'wakename', aria: 'Change the wake word name' })) : null))];
+          link('Change', () => act('wakename'), { k: 'wakename', aria: 'Change the wake word name' })) : null,
+        v.wake ? toggle('Double-clap wake', 'Clap twice to wake BuddyOS independently of the wake word.', v.clap !== false, () => act('clapwake'), 'clapwake') : null,
+        v.wake && v.clap !== false ? clapSensRow(v.clapSensitivity ?? 0.5) : null))];
+  }
+  function clapSensRow(val) {
+    const clamped = Math.max(0.1, Math.min(0.95, Number.isFinite(Number(val)) ? Number(val) : 0.5));
+    const said = el('p', { className: 'why', 'aria-hidden': 'true' });
+    const show = (n) => {
+      const f = n.toFixed(2);
+      range.style.setProperty('--p', (n - 0.1) / 0.85);
+      range.setAttribute('aria-valuetext', f);
+      said.textContent = `${f}${Math.abs(n - 0.5) < 0.005 ? ' (default)' : ''}`;
+    };
+    const range = el('input', {
+      type: 'range', className: 'effort-range', min: 0.1, max: 0.95, step: 0.05, value: clamped, 'data-k': 'clapsens', 'aria-label': 'Double-clap sensitivity',
+      on: { input: (e) => show(Number(e.target.value)), change: (e) => act(`clapsens:${e.target.value}`) },
+    });
+    show(clamped);
+    return el('div', { className: 'effort' },
+      el('div', { className: 'setting' }, el('span', {}, 'Double-clap sensitivity'), link('Reset', () => act('clapsens:0.5'), { k: 'clapsens-reset', aria: 'Reset double-clap sensitivity to default' })),
+      range, said);
   }
   // The keys that work from anywhere. On Wayland no app may hold its own, so it lists the commands to bind instead.
   const SHORTCUT_LABELS = { summon: 'Show or hide me', snap: 'Ask about an area', list: 'Your list' };

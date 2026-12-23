@@ -4,7 +4,7 @@
 // - Windows: DPAPI (encrypted for this Windows user only), stored in ~/Roamies/Data/secrets.json.
 // - Linux: the desktop's keyring (GNOME Keyring, KWallet or KeePassXC, through the Secret Service), with secret-tool.
 // The secret travels on stdin/stdout, never in a command line. There's no plain-text fallback: if the safe
-// store fails, the key isn't saved. ROAMIES_DATA_DIR test runs without the helper use a file in that folder.
+// store fails, the key isn't saved. BUDDYOS_DATA_DIR test runs without the helper use a file in that folder.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';

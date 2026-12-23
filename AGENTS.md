@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Roamies: a Tauri 2 desktop app (Rust shell in `showcase/tauri/src-tauri`), a Node sidecar that runs the
+BuddyOS: a Tauri 2 desktop app (Rust shell in `showcase/tauri/src-tauri`), a Node sidecar that runs the
 agent (`showcase/tauri/sidecar`), shared browser JS in `showcase/roamies`, macOS Swift helpers built by
 `src-tauri/build.rs`, and two Windows helpers built by `build.sh` for Windows targets: voice
 (`src-tauri/voice-win`, Rust + Parakeet; `--transcribe <wav>` and `--test-audio <wav>` test speech without a
@@ -17,7 +17,7 @@ tools only when `HYPRLAND_INSTANCE_SIGNATURE` is set, and `roamies-hands selftes
 Wayland, through XWayland), the overlay lets clicks through by region (the page reports its click areas, `host.js` →
 `set_hit_rects`) instead of following the cursor, and screenshots, copying, Open at Login and AppImage-only updates
 live there. On a Wayland compositor with layer-shell (Hyprland, not GNOME) the overlay runs instead in
-`roamies-overlay` (`src-tauri/src/bin/roamies-overlay.rs`), a GTK layer-shell host that loads the same
+`buddyos-overlay` (`src-tauri/src/bin/buddyos-overlay.rs`), a GTK layer-shell host that loads the same
 `dist/desktop.html` and talks to the app over stdin/stdout. The app falls back to the X11 overlay when the host or
 `dist` is missing, the compositor has no layer-shell, or the host fails three times. The host covers one monitor,
 and Esc-to-hide isn't wired there yet. Debug aids: `ROAMIES_TRACE=1` prints the overlay's click areas, and in debug

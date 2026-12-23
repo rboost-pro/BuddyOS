@@ -55,8 +55,8 @@
 html, body { margin: 0; height: 100%; }
 body {
   background:
-    radial-gradient(520px 420px at 150px 330px, rgba(40, 170, 150, 0.16), transparent 70%),
-    radial-gradient(circle at 50% 50%, rgba(80, 210, 190, 0.09) 0.9px, transparent 1.3px) 0 0 / 8px 8px,
+    radial-gradient(520px 420px at 150px 330px, color-mix(in srgb, var(--accent-lo) 16%, transparent), transparent 70%),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent) 9%, transparent) 0.9px, transparent 1.3px) 0 0 / 8px 8px,
     var(--bg);
   color: var(--ink);
   font: 400 12px/1.55 var(--mono);

@@ -56,7 +56,7 @@ mod imp {
                 "--dist" => dist = args.next().unwrap_or_default(),
                 "--init" => extra = args.next().unwrap_or_default(),
                 "--supported" => check = true,
-                other => eprintln!("roamies-overlay: ignoring argument {other}"),
+                other => eprintln!("buddyos-overlay: ignoring argument {other}"),
             }
         }
         // The app asks first whether this compositor supports layer-shell. A Wayland display and GTK are
@@ -72,7 +72,7 @@ mod imp {
             });
         }
         if dist.is_empty() {
-            eprintln!("roamies-overlay: --dist <path to dist> is required");
+            eprintln!("buddyos-overlay: --dist <path to dist> is required");
             std::process::exit(2);
         }
 
@@ -160,11 +160,11 @@ mod imp {
         }
         web.connect_load_changed(|_, event| {
             if event == webkit2gtk::LoadEvent::Finished {
-                eprintln!("[roamies-overlay] page loaded");
+                eprintln!("[buddyos-overlay] page loaded");
             }
         });
         web.connect_load_failed(|_, _event, uri, err| {
-            eprintln!("[roamies-overlay] couldn't load {uri}: {err}");
+            eprintln!("[buddyos-overlay] couldn't load {uri}: {err}");
             false
         });
         // Nothing but our own pages may be navigated to, and no page may open another window.
@@ -192,7 +192,7 @@ mod imp {
         win.add(&web);
 
         win.connect_realize(|w| {
-            eprintln!("[roamies-overlay] layer={}", w.is_layer_window());
+            eprintln!("[buddyos-overlay] layer={}", w.is_layer_window());
             apply_shape(w, &[]);
         });
 
@@ -384,6 +384,6 @@ fn main() {
 
 #[cfg(not(target_os = "linux"))]
 fn main() {
-    eprintln!("roamies-overlay is a Linux-only helper");
+    eprintln!("buddyos-overlay is a Linux-only helper");
     std::process::exit(1);
 }

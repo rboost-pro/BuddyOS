@@ -16,7 +16,7 @@ case "$TRIPLE" in
   *) echo "fetch-node: no Node build for $TRIPLE" >&2; exit 1 ;;
 esac
 BIN_DIR="../src-tauri/binaries"
-OUT="$BIN_DIR/roamies-node-$TRIPLE"; [[ "$PKG" == win-* ]] && OUT="$OUT.exe"
+OUT="$BIN_DIR/buddyos-node-$TRIPLE"; [[ "$PKG" == win-* ]] && OUT="$OUT.exe"
 STAMP="$OUT.version"
 if [ -f "$OUT" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$NODE_VERSION" ]; then exit 0; fi
 mkdir -p "$BIN_DIR"

@@ -16,7 +16,7 @@ export const baseDir = (env = process.env) => env.BUDDYOS_DATA_DIR || env.ROAMIE
 
 /**
  * Fail-safe for disposable test runs: when BUDDYOS_ISOLATED_TEST is set, the run must say where its data goes
- * (BUDDYOS_DATA_DIR/ROAMIES_DATA_DIR), and that place must be inside BUDDYOS_TEST_ROOT when one is given and
+ * (BUDDYOS_DATA_DIR), and that place must be inside BUDDYOS_TEST_ROOT when one is given and
  * must never be the real home folder. Returns why not, or null when the run is safely isolated (or not a test run).
  * Checked before any migration or write, so a stray test launch fails loudly instead of touching real user data.
  */
@@ -254,6 +254,6 @@ export function dataPaths(env = process.env) {
 
 const here = dataPaths();
 export const BUDDYOS_DIR = here.root;
-export const ROAMIES_DIR = here.root; // compatibility alias until Stage 3 rebrands all callers
+export const ROAMIES_DIR = here.root; // legacy alias; new code uses BUDDYOS_DIR
 export const DATA_DIR = here.dir;
 export const CONFIG_PATH = here.config;

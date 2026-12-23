@@ -35,4 +35,14 @@ R.applyTheme('nonsense');
 assert.equal(R.themeName, 'jarvis', 'unknown falls back to JARVIS');
 R.applyTheme('friday');
 assert.equal(R.themeName, 'friday');
+
+// Every page that renders a personality must load all three drawn looks and drive the CSS theme:
+// a missing script means an invisible character for that personality (seen live in onboarding).
+const read = (rel) => fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+for (const page of ['../../../desktop.html', '../../../panel/index.html', '../../../onboarding/index.html']) {
+  const html = read(page);
+  for (const mod of ['jarvis.js', 'friday.js', 'ultron.js', 'theme.js']) assert.ok(html.includes(mod), `${page} loads ${mod}`);
+}
+const onboarding = read('../../../onboarding/onboarding.js');
+assert.ok(onboarding.includes('Roamie.applyTheme'), 'onboarding applies the CSS theme when the look changes');
 console.log('theme tests: passed');

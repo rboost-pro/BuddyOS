@@ -1,9 +1,9 @@
 {
   "bundle": {
     "externalBin": [
-      "binaries/roamies-voice",
-      "binaries/roamies-hands",
-      "binaries/roamies-node"
+      "binaries/buddyos-voice",
+      "binaries/buddyos-hands",
+      "binaries/buddyos-node"
     ],
     "macOS": {
       "dmg": {

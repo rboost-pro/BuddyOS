@@ -38,8 +38,8 @@ name = "buddyos"
 path = "src/main.rs"
 
 [[bin]]
-name = "roamies-overlay"
-path = "src/bin/roamies-overlay.rs"
+name = "buddyos-overlay"
+path = "src/bin/buddyos-overlay.rs"
 required-features = ["linux-overlay"]
 
 [profile.release]

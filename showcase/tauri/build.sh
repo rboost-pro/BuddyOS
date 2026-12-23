@@ -28,19 +28,19 @@ case "$TRIPLE" in
     for dll in msvcp140.dll msvcp140_1.dll vcruntime140.dll vcruntime140_1.dll; do cp "$sys32/$dll" src-tauri/vcruntime/; done
     for h in voice hands; do
       cargo build --release --locked --manifest-path "src-tauri/$h-win/Cargo.toml" --target "$TRIPLE"
-      cp "src-tauri/$h-win/target/$TRIPLE/release/roamies-$h.exe" "src-tauri/binaries/roamies-$h-$TRIPLE.exe"
+      cp "src-tauri/$h-win/target/$TRIPLE/release/buddyos-$h.exe" "src-tauri/binaries/buddyos-$h-$TRIPLE.exe"
     done ;;
   *-linux-*)
     mkdir -p src-tauri/binaries
     cargo build --release --locked --manifest-path src-tauri/voice-win/Cargo.toml --target "$TRIPLE"
-    cp "src-tauri/voice-win/target/$TRIPLE/release/roamies-voice" "src-tauri/binaries/roamies-voice-$TRIPLE"
+    cp "src-tauri/voice-win/target/$TRIPLE/release/buddyos-voice" "src-tauri/binaries/buddyos-voice-$TRIPLE"
     # The hands helper is a Python script (hands-linux/README.md says what it needs). Tauri bundles it as an
     # external binary, and in dev it goes beside the debug app, which is where the app looks for it.
-    install -m 755 src-tauri/hands-linux/roamies-hands "src-tauri/binaries/roamies-hands-$TRIPLE"
+    install -m 755 src-tauri/hands-linux/roamies-hands "src-tauri/binaries/buddyos-hands-$TRIPLE"
     if [ "$MODE" = dev ]; then
       DEV="src-tauri/target/debug"; [ -n "$TARGET" ] && DEV="src-tauri/target/$TARGET/debug"
       mkdir -p "$DEV"
-      install -m 755 src-tauri/hands-linux/roamies-hands "$DEV/roamies-hands"
+      install -m 755 src-tauri/hands-linux/roamies-hands "$DEV/buddyos-hands"
     fi ;;
 esac
 cd src-tauri
@@ -56,9 +56,9 @@ fi
 case "$TRIPLE" in
   *-linux-*)
     if [ "$MODE" = dev ]; then
-      cargo build --locked ${TARGET:+--target "$TARGET"} --bin roamies-overlay
+      cargo build --locked ${TARGET:+--target "$TARGET"} --bin buddyos-overlay
     else
-      cargo build --release --locked ${TARGET:+--target "$TARGET"} --bin roamies-overlay
+      cargo build --release --locked ${TARGET:+--target "$TARGET"} --bin buddyos-overlay
     fi ;;
 esac
 # ./build.sh release --target <triple> builds for one target (used by the release workflow).

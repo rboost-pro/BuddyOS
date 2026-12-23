@@ -50,4 +50,8 @@ for (const name of process.argv.slice(2)) copy(name, process.cwd());
 EOF
 # The recorded beats (beats/make.mjs): the audio and its index, not the script.
 mkdir -p dist/beats && cp beats/index.json beats/*.pcm dist/beats/
-echo '{"type":"module"}' > dist/package.json
+# package.json carries the version the CLI prints (cli.mjs reads it); the dev one also lists deps, not needed here.
+node -e "const p=require('./package.json');require('fs').writeFileSync('dist/package.json',JSON.stringify({type:'module',name:p.name,version:p.version}))"
+# The installed CLI launcher (doctor checks for buddyos.cmd beside cli.mjs): installed layout —
+# buddyos-node.exe sits one folder up from sidecar/, cli.mjs beside this file.
+printf '@echo off\r\n"%%~dp0..\\buddyos-node.exe" "%%~dp0cli.mjs" %%*\r\n' > dist/buddyos.cmd

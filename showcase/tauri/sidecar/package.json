@@ -16,7 +16,7 @@
     "test": "node test/run.mjs"
   },
   "dependencies": {
-    "@kenkaiiii/gg-agent": "5.109.0",
+    "@kenkaiiii/gg-agent": "8.6.3",
     "@kenkaiiii/gg-ai": "5.109.0",
     "@kenkaiiii/gg-core": "5.109.0",
     "@kenkaiiii/ggcoder": "5.109.0",

@@ -63,7 +63,25 @@ Tauri 2 Shell (Rust)
 
 ## Official Website
 
-An interactive, static 3D product website lives in [`website/`](website/) and deploys automatically via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) to GitHub Pages once Pages is enabled in repository settings.
+An atmospheric, zero-dependency interactive 3D product website lives in [`website/`](website/) and deploys via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) once GitHub Pages is enabled (**Settings → Pages → Source: GitHub Actions**).
+
+<p align="center">
+  <img src="docs/website-screenshots/desktop-hero-jarvis.png" width="49%" alt="BuddyOS website — JARVIS core">
+  <img src="docs/website-screenshots/desktop-hero-ultron.png" width="49%" alt="BuddyOS website — ULTRON core">
+</p>
+
+## Release History
+
+| Release | Target Commit | Windows x64 (NSIS) SHA-256 | Linux / macOS |
+| --- | --- | --- | --- |
+| **`v0.3.0`** (Latest) | `80c0be4` | `487FDAED515B1F8E2EAC57C851F3AEDF1CE0FFCA34F6D479A3E6A74CFFB08C70` | Pending CI runner |
+| **`v0.2.0`** | `c246b28` | `E6E54E2D9C5A2E01BDF3D4DB1AAF026F4D79A41C2C4FC6FDBA974D1FF9811A79` | Pending CI runner |
+| **`v0.1.0`** | `8a1763c` | `301A2B189BCBF1D533FEA3832AF1A1CD54F6C467653355AE4535A622763D3EE8` | Pending CI runner |
+
+## Suggested Repository About & Topics
+
+- **Description:** `BuddyOS is a local-first AI desktop assistant featuring three distinct personalities, offline voice activation, project-scoped workspaces, and a lightweight desktop experience.`
+- **Topics:** `ai-assistant`, `desktop-assistant`, `local-first`, `offline-voice`, `tauri`, `rust`, `nodejs`, `voice-assistant`, `productivity`, `open-source`
 
 ## Installation (Windows)
 

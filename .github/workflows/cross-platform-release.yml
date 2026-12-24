@@ -26,25 +26,45 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    name: Select Build Targets
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - name: Build dynamic target matrix
+        id: select
+        env:
+          REQ_TARGET: ${{ inputs.target }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          all_targets = [
+              {"label": "linux-x86_64", "os": "ubuntu-24.04", "target": "x86_64-unknown-linux-gnu", "bundles": "appimage,deb"},
+              {"label": "macos-aarch64", "os": "macos-latest", "target": "aarch64-apple-darwin", "bundles": "dmg"},
+              {"label": "macos-x86_64", "os": "macos-latest", "target": "x86_64-apple-darwin", "bundles": "dmg"},
+          ]
+          req = (os.environ.get("REQ_TARGET") or "all").strip()
+          if req == "all":
+              selected = all_targets
+          else:
+              selected = [t for t in all_targets if t["label"] == req]
+              if len(selected) != 1:
+                  raise SystemExit(f"ERROR: unknown target '{req}'")
+
+          payload = json.dumps({"include": selected}, separators=(",", ":"))
+          print(f"Selected {len(selected)} target(s) for '{req}': {payload}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"matrix={payload}\n")
+          PY
+
   build:
     name: Build ${{ inputs.tag }} (${{ matrix.label }})
-    if: inputs.target == '' || inputs.target == 'all' || inputs.target == matrix.label
+    needs: plan
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - label: linux-x86_64
-            os: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
-            bundles: appimage,deb
-          - label: macos-aarch64
-            os: macos-latest
-            target: aarch64-apple-darwin
-            bundles: dmg
-          - label: macos-x86_64
-            os: macos-latest
-            target: x86_64-apple-darwin
-            bundles: dmg
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:

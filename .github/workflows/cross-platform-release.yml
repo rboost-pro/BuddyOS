@@ -11,6 +11,16 @@ on:
           - v0.3.0
           - v0.2.0
           - v0.1.0
+      target:
+        description: 'Platform target to build (default: all)'
+        required: false
+        type: choice
+        default: all
+        options:
+          - all
+          - linux-x86_64
+          - macos-aarch64
+          - macos-x86_64
 
 permissions:
   contents: read
@@ -18,6 +28,7 @@ permissions:
 jobs:
   build:
     name: Build ${{ inputs.tag }} (${{ matrix.label }})
+    if: inputs.target == '' || inputs.target == 'all' || inputs.target == matrix.label
     strategy:
       fail-fast: false
       matrix:

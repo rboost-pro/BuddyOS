@@ -103,13 +103,23 @@ jobs:
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "^2" --locked
 
+      - name: Restore executable permissions on checked-out tag scripts
+        shell: bash
+        run: |
+          chmod +x \
+            showcase/tauri/build.sh \
+            showcase/tauri/fetch-onnxruntime.sh \
+            showcase/tauri/sidecar/bundle.sh \
+            showcase/tauri/sidecar/fetch-node.sh \
+            showcase/tauri/src-tauri/hands-linux/roamies-hands
+
       - name: Build unsigned cross-platform bundle
         working-directory: showcase/tauri
         shell: bash
         env:
           TAURI_BUNDLES: ${{ matrix.bundles }}
           APPLE_SIGNING_IDENTITY: '-'
-        run: ./build.sh release --target ${{ matrix.target }}
+        run: bash ./build.sh release --target ${{ matrix.target }}
 
       - name: Generate SHA-256 checksums
         shell: bash

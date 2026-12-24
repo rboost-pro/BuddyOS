@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Architecture — BuddyOS</title>
+  <meta name="description" content="Technical architecture of BuddyOS: Tauri 2 shell, Rust voice and hands helpers, Node.js sidecar, SQLite+FTS5 workspaces, and permission boundaries." />
+  <link rel="icon" type="image/png" href="assets/buddyos-icon.png" />
+  <link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="site-nav" aria-label="Primary">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <img src="assets/buddyos-icon.png" width="22" height="22" alt="" />
+        <span>BuddyOS</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="personalities.html">Personalities</a></li>
+        <li><a href="downloads.html">Downloads</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a href="architecture.html" aria-current="page">Architecture</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="downloads.html">Download v0.3.0</a>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </nav>
+  <div class="mobile-drawer" id="mobile-drawer" hidden>
+    <a href="index.html">Home</a>
+    <a href="features.html">Features</a>
+    <a href="personalities.html">Personalities</a>
+    <a href="downloads.html">Downloads</a>
+    <a href="docs.html">Docs</a>
+    <a href="architecture.html" aria-current="page">Architecture</a>
+    <a href="about.html">About</a>
+  </div>
+
+  <main id="main">
+    <header class="page-header">
+      <div class="container">
+        <div class="breadcrumb"><a href="index.html">Home</a> / Architecture</div>
+        <h1>System architecture</h1>
+        <p>BuddyOS separates UI hosting, audio processing, desktop automation, and agent execution across narrow local processes to stay predictable and lightweight.</p>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="container">
+        <p class="eyebrow">Overview diagram</p>
+        <h2>Process topology &amp; data boundaries</h2>
+        <div class="diagram-box" style="margin-bottom:2rem;">
+          <svg viewBox="0 0 880 280" role="img" aria-label="BuddyOS architecture diagram showing Tauri 2 shell, buddyos-voice, buddyos-hands, Node.js sidecar, SQLite+FTS5 storage, and model providers">
+            <!-- Shell -->
+            <rect x="20" y="20" width="220" height="80" rx="6" fill="#13151b" stroke="#5e6ad2"/>
+            <text x="130" y="48" text-anchor="middle" fill="#f2f3f5" font-size="13" font-family="system-ui, sans-serif" font-weight="600">Tauri 2 Shell (Rust)</text>
+            <text x="130" y="68" text-anchor="middle" fill="#a1a6b4" font-size="11" font-family="monospace">tray · hotkeys · overlay</text>
+            <text x="130" y="84" text-anchor="middle" fill="#a1a6b4" font-size="11" font-family="monospace">notch · Ask bar · IPC bridge</text>
+
+            <!-- Voice -->
+            <rect x="20" y="128" width="220" height="62" rx="6" fill="#13151b" stroke="#2eaadc"/>
+            <text x="130" y="154" text-anchor="middle" fill="#f2f3f5" font-size="13" font-family="system-ui, sans-serif" font-weight="600">buddyos-voice (Rust)</text>
+            <text x="130" y="172" text-anchor="middle" fill="#a1a6b4" font-size="11" font-family="monospace">cpal · wake · clap · Parakeet</text>
+
+            <!-- Hands -->
+            <rect x="20" y="208" width="220" height="54" rx="6" fill="#13151b" stroke="#323643"/>
+            <text x="130" y="232" text-anchor="middle" fill="#f2f3f5" font-size="13" font-family="system-ui, sans-serif" font-weight="600">buddyos-hands (Rust)</text>
+            <text x="130" y="248" text-anchor="middle" fill="#a1a6b4" font-size="11" font-family="monospace">Windows UIA · OCR · guards</text>
+
+            <!-- Connectors to sidecar -->
+            <line x1="240" y1="60" x2="330" y2="115" stroke="#6c7282" stroke-width="1.4"/>
+            <line x1="240" y1="159" x2="330" y2="145" stroke="#2eaadc" stroke-width="1.4"/>
+            <line x1="240" y1="235" x2="330" y2="175" stroke="#6c7282" stroke-width="1.4"/>
+
+            <!-- Sidecar -->
+            <rect x="330" y="65" width="265" height="150" rx="6" fill="#13151b" stroke="#5e6ad2"/>
+            <text x="462" y="94" text-anchor="middle" fill="#f2f3f5" font-size="13" font-family="system-ui, sans-serif" font-weight="600">Node.js Sidecar (sidekick.mjs)</text>
+            <text x="462" y="118" text-anchor="middle" fill="#a1a6b4" font-size="11" font-family="monospace">@kenkaiiii/gg-agent 5.109.0</text>
+            <text x="462" y="136" text-anchor="middle" fill="#a1a6b4" font-size="11" font-family="monospace">@kenkaiiii/ggcoder (./web, ./mcp)</text>
+            <text x="462" y="158" text-anchor="middle" fill="#a1a6b4" font-size="11" font-family="monospace">personalities · pruning · CLI</text>
+            <text x="462" y="176" text-anchor="middle" fill="#a1a6b4" font-size="11" font-family="monospace">named-pipe IPC · Doctor</text>
+            <text x="462" y="198" text-anchor="middle" fill="#7ee787" font-size="10.5" font-family="monospace">Claude Agent SDK removed</text>
+
+            <!-- Connectors to Storage & Providers -->
+            <line x1="595" y1="110" x2="660" y2="80" stroke="#6c7282" stroke-width="1.4"/>
+            <line x1="595" y1="170" x2="660" y2="200" stroke="#6c7282" stroke-width="1.4"/>
+
+            <!-- Storage -->
+            <rect x="660" y="34" width="200" height="86" rx="6" fill="#13151b" stroke="#323643"/>
+            <text x="760" y="62" text-anchor="middle" fill="#f2f3f5" font-size="13" font-family="system-ui, sans-serif" font-weight="600">Local Storage</text>
+            <text x="760" y="82" text-anchor="middle" fill="#a1a6b4" font-size="11" font-family="monospace">SQLite + FTS5 / workspace</text>
+            <text x="760" y="100" text-anchor="middle" fill="#a1a6b4" font-size="11" font-family="monospace">DPAPI / ~/.gg/auth.json</text>
+
+            <!-- Providers -->
+            <rect x="660" y="158" width="200" height="86" rx="6" fill="#13151b" stroke="#323643"/>
+            <text x="760" y="186" text-anchor="middle" fill="#f2f3f5" font-size="13" font-family="system-ui, sans-serif" font-weight="600">Model Providers</text>
+            <text x="760" y="206" text-anchor="middle" fill="#a1a6b4" font-size="11" font-family="monospace">Ollama · LM Studio</text>
+            <text x="760" y="224" text-anchor="middle" fill="#a1a6b4" font-size="11" font-family="monospace">Anthropic · OpenAI · Gemini</text>
+          </svg>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <h3>Workspace isolation</h3>
+            <p>Each workspace owns its own SQLite database, FTS5 index, conversation history, and working directory. Switching projects swaps the active database handle cleanly without mixing context.</p>
+          </div>
+          <div class="panel">
+            <h3>Tool &amp; permission boundaries</h3>
+            <p>Lazy tool loading exposes minimal schemas initially; loading a schema never authorizes execution. Destructive actions, secret reads, and protected windows (terminals, password apps) remain blocked by default.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="container">
+        <p class="eyebrow">Packaging &amp; build</p>
+        <h2>Platform build targets</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Platform</th><th>Runner</th><th>Outputs</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>Windows x64</td><td class="mono">windows-latest</td><td class="mono">.exe (NSIS)</td><td>Bundles VC++ runtime, ONNX Runtime, Node.js, voice &amp; hands helpers</td></tr>
+              <tr><td>Linux x64</td><td class="mono">ubuntu-24.04</td><td class="mono">.AppImage, .deb</td><td>Feature-gated <code>linux-overlay</code> binary, ONNX Runtime, voice helper</td></tr>
+              <tr><td>macOS arm64 / x64</td><td class="mono">macos-latest</td><td class="mono">.dmg</td><td>Ad-hoc signed unsigned bundles until Apple signing secrets are configured</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand" style="margin-bottom:0.65rem;"><img src="assets/buddyos-icon.png" width="20" height="20" alt="" /><span>BuddyOS</span></div>
+          <p style="margin:0;max-width:34ch;">Local-first AI desktop assistant under AGPL-3.0. Built upon <a href="https://github.com/KenKaiii/Roamies" target="_blank" rel="noopener noreferrer">Roamies</a> and the <a href="https://github.com/KenKaiii/gg-framework" target="_blank" rel="noopener noreferrer">GG Framework</a> by KenKaiii.</p>
+        </div>
+        <div><h4>Product</h4><ul><li><a href="features.html">Features</a></li><li><a href="personalities.html">Personalities</a></li><li><a href="downloads.html">Downloads</a></li><li><a href="architecture.html">Architecture</a></li></ul></div>
+        <div><h4>Resources</h4><ul><li><a href="docs.html">Documentation</a></li><li><a href="about.html">About &amp; License</a></li><li><a href="https://github.com/rboost-pro/BuddyOS/blob/master/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">Third-Party Notices</a></li></ul></div>
+        <div><h4>Community</h4><ul><li><a href="https://github.com/rboost-pro/BuddyOS" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/rboost-pro/BuddyOS/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/rboost-pro/BuddyOS/issues" target="_blank" rel="noopener noreferrer">Issues</a></li></ul></div>
+      </div>
+      <div class="footer-bottom"><span>© BuddyOS contributors · AGPL-3.0</span><span class="mono">Latest stable: v0.3.0</span></div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

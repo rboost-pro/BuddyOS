@@ -1,8 +1,12 @@
 # BuddyOS Official Website
 
-Lightweight static product website for BuddyOS (`index.html`, `styles.css`, `app.js`) with an original zero-dependency interactive 3D core switching live between **JARVIS**, **FRIDAY**, and **ULTRON**.
+Zero-dependency, multi-page static website deployed via GitHub Pages (`.github/workflows/pages.yml`).
 
-- **Zero backend / zero external CDN dependencies**
-- **Respects `prefers-reduced-motion`**, keyboard navigation, and responsive mobile/tablet/desktop layouts
-- **Single release config** (`RELEASES` array in `app.js`) linking directly to verified GitHub Release tags and SHA-256 checksums
-- **Deployment:** `.github/workflows/pages.yml` deploys `website/` to GitHub Pages
+- `index.html` — Home (product overview + interactive CLI/personality preview)
+- `features.html` — Verified features + inline SVG voice-pipeline diagram
+- `personalities.html` — JARVIS, FRIDAY, and ULTRON comparison dossier
+- `downloads.html` — Download centre linking all 21 verified GitHub Release assets (`v0.3.0`, `v0.2.0`, `v0.1.0`)
+- `docs.html` — Structured documentation landing page (10 sections)
+- `architecture.html` — Technical architecture monograph + inline SVG topology diagram
+- `about.html` — Purpose, provenance, Roamies/KenKaiii attribution, and AGPL-3.0 license
+- `assets/site.css`, `assets/site.js`, `assets/buddyos-icon.png` — Shared design system

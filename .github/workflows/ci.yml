@@ -51,7 +51,7 @@ jobs:
           python3 showcase/tauri/src-tauri/hands-linux/roamies-hands selftest-safety
 
       - name: Validate website JavaScript syntax
-        run: node --check website/app.js
+        run: node --check website/assets/site.js
 
   rust:
     name: Rust & Helper Checks (${{ matrix.os }})

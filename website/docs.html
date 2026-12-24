@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Documentation — BuddyOS</title>
+  <meta name="description" content="BuddyOS documentation: installation, getting started, voice activation, personalities, workspaces, agent tools, configuration, safety, troubleshooting, and FAQ." />
+  <link rel="icon" type="image/png" href="assets/buddyos-icon.png" />
+  <link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="site-nav" aria-label="Primary">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <img src="assets/buddyos-icon.png" width="22" height="22" alt="" />
+        <span>BuddyOS</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="personalities.html">Personalities</a></li>
+        <li><a href="downloads.html">Downloads</a></li>
+        <li><a href="docs.html" aria-current="page">Docs</a></li>
+        <li><a href="architecture.html">Architecture</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="downloads.html">Download v0.3.0</a>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </nav>
+  <div class="mobile-drawer" id="mobile-drawer" hidden>
+    <a href="index.html">Home</a>
+    <a href="features.html">Features</a>
+    <a href="personalities.html">Personalities</a>
+    <a href="downloads.html">Downloads</a>
+    <a href="docs.html" aria-current="page">Docs</a>
+    <a href="architecture.html">Architecture</a>
+    <a href="about.html">About</a>
+  </div>
+
+  <main id="main">
+    <header class="page-header">
+      <div class="container">
+        <div class="breadcrumb"><a href="index.html">Home</a> / Documentation</div>
+        <h1>Documentation</h1>
+        <p>Practical guides covering installation, voice triggers, project workspaces, configuration, safety boundaries, and diagnostics for BuddyOS v0.3.0.</p>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="container docs-layout">
+        <aside class="docs-sidebar" aria-label="Documentation sections">
+          <a href="#installation" class="active">Installation</a>
+          <a href="#getting-started">Getting started</a>
+          <a href="#voice">Voice activation</a>
+          <a href="#personalities">Personalities</a>
+          <a href="#workspaces">Workspaces</a>
+          <a href="#agents">Agent &amp; tool system</a>
+          <a href="#configuration">Configuration</a>
+          <a href="#safety">Permissions &amp; safety</a>
+          <a href="#troubleshooting">Troubleshooting</a>
+          <a href="#faq">FAQ</a>
+        </aside>
+
+        <div class="docs-content">
+          <article id="installation">
+            <h2>Installation</h2>
+            <p>Download the matching installer for your OS and architecture from the <a href="downloads.html">Downloads page</a>. Always verify its SHA-256 hash against <code>SHA256SUMS.txt</code> before installing.</p>
+            <ul>
+              <li><strong>Windows x64:</strong> Run <code>BuddyOS_0.3.0_x64-setup.exe</code> (unsigned; SmartScreen may prompt).</li>
+              <li><strong>Linux x64:</strong> Run <code>BuddyOS_0.3.0_amd64.AppImage</code> after <code>chmod +x</code>, or install <code>BuddyOS_0.3.0_amd64.deb</code> via <code>apt</code>.</li>
+              <li><strong>macOS:</strong> Mount <code>BuddyOS_0.3.0_aarch64.dmg</code> (Apple Silicon) or <code>BuddyOS_0.3.0_x64.dmg</code> (Intel) and copy BuddyOS to Applications. Ad-hoc signed builds require right-click → Open on first launch.</li>
+            </ul>
+          </article>
+
+          <article id="getting-started">
+            <h2>Getting started</h2>
+            <p>Launch BuddyOS from the Start menu or system tray. On first run, choose a model provider (local Ollama/LM Studio or a cloud API key) and pick your default personality (<strong>JARVIS</strong> is default).</p>
+            <pre><code>buddyos status
+buddyos doctor --json</code></pre>
+          </article>
+
+          <article id="voice">
+            <h2>Voice activation</h2>
+            <p>BuddyOS uses a single shared 16 kHz microphone stream in <code>buddyos-voice</code>:</p>
+            <ul>
+              <li><strong>Spoken wake phrase:</strong> Offline Parakeet TDT 0.6B v3 (int8 ONNX) listens for the active personality’s wake phrase (<em>“Hey Jarvis”</em>, <em>“Hey Friday”</em>, or <em>“Hey Ultron”</em>).</li>
+              <li><strong>Double-clap activation:</strong> Local DSP impulse detector works even when spoken wake words are off; clap audio is never forwarded to ASR.</li>
+            </ul>
+          </article>
+
+          <article id="personalities">
+            <h2>Personalities</h2>
+            <p>Switch live between <code>jarvis</code>, <code>friday</code>, and <code>ultron</code> via the panel, tray, or CLI. Switching updates the wake phrase, theme palette, LED-matrix visual, and prompt profile without restarting the microphone stream.</p>
+          </article>
+
+          <article id="workspaces">
+            <h2>Workspaces</h2>
+            <p>Project-scoped workspaces keep each project’s SQLite + FTS5 memory, session history, and working directory separate so unrelated tasks never leak context.</p>
+          </article>
+
+          <article id="agents">
+            <h2>Agent &amp; tool system</h2>
+            <p>The Node.js sidecar runs KenKaiii’s <code>@kenkaiiii/gg-agent@5.109.0</code> and <code>@kenkaiiii/ggcoder@5.109.0</code> (<code>./web</code> and <code>./mcp</code>). Tool schemas are loaded lazily, and loading a schema never grants execution permission.</p>
+          </article>
+
+          <article id="configuration">
+            <h2>Configuration</h2>
+            <p>All user data, settings, sessions, logs, and the optional Parakeet model (~670 MB) reside under <code>%USERPROFILE%\BuddyOS\Data</code> on Windows. API keys are kept outside <code>settings.json</code> using Windows DPAPI and <code>~/.gg/auth.json</code>.</p>
+          </article>
+
+          <article id="safety">
+            <h2>Permissions &amp; safety</h2>
+            <p>Desktop automation (<code>buddyos-hands</code> on Windows) enforces safety checks blocking interaction with terminals, credential prompts, and password managers. Secret reads and destructive tool operations remain guarded.</p>
+          </article>
+
+          <article id="troubleshooting">
+            <h2>Troubleshooting</h2>
+            <p>Run <code>buddyos doctor --json</code> to check configuration, personalities, workspaces, voice/ORT initialization, hands helper self-test, safety guards, and system headroom.</p>
+            <p>If wake-word detection is unresponsive, verify microphone permissions in OS settings and confirm the optional Parakeet model is present inside the Data directory.</p>
+          </article>
+
+          <article id="faq">
+            <h2>FAQ</h2>
+            <h3>Does BuddyOS require a cloud account?</h3>
+            <p>No. You can run entirely locally with Ollama or LM Studio and offline Parakeet speech recognition.</p>
+            <h3>Is auto-update enabled in v0.3.0?</h3>
+            <p>No update server endpoint is configured in v0.3.0; update checks cleanly report <code>unconfigured</code>.</p>
+            <h3>Where do I report bugs?</h3>
+            <p>Open an issue on <a href="https://github.com/rboost-pro/BuddyOS/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand" style="margin-bottom:0.65rem;"><img src="assets/buddyos-icon.png" width="20" height="20" alt="" /><span>BuddyOS</span></div>
+          <p style="margin:0;max-width:34ch;">Local-first AI desktop assistant under AGPL-3.0. Built upon <a href="https://github.com/KenKaiii/Roamies" target="_blank" rel="noopener noreferrer">Roamies</a> and the <a href="https://github.com/KenKaiii/gg-framework" target="_blank" rel="noopener noreferrer">GG Framework</a> by KenKaiii.</p>
+        </div>
+        <div><h4>Product</h4><ul><li><a href="features.html">Features</a></li><li><a href="personalities.html">Personalities</a></li><li><a href="downloads.html">Downloads</a></li><li><a href="architecture.html">Architecture</a></li></ul></div>
+        <div><h4>Resources</h4><ul><li><a href="docs.html">Documentation</a></li><li><a href="about.html">About &amp; License</a></li><li><a href="https://github.com/rboost-pro/BuddyOS/blob/master/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">Third-Party Notices</a></li></ul></div>
+        <div><h4>Community</h4><ul><li><a href="https://github.com/rboost-pro/BuddyOS" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/rboost-pro/BuddyOS/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/rboost-pro/BuddyOS/issues" target="_blank" rel="noopener noreferrer">Issues</a></li></ul></div>
+      </div>
+      <div class="footer-bottom"><span>© BuddyOS contributors · AGPL-3.0</span><span class="mono">Latest stable: v0.3.0</span></div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

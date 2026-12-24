@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Downloads — BuddyOS</title>
+  <meta name="description" content="Download BuddyOS v0.3.0 (Latest), v0.2.0, and v0.1.0 for Windows x64, Linux x64 (AppImage & .deb), and macOS (Apple Silicon & Intel DMG) with SHA-256 checksums." />
+  <link rel="icon" type="image/png" href="assets/buddyos-icon.png" />
+  <link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="site-nav" aria-label="Primary">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <img src="assets/buddyos-icon.png" width="22" height="22" alt="" />
+        <span>BuddyOS</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="personalities.html">Personalities</a></li>
+        <li><a href="downloads.html" aria-current="page">Downloads</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a href="architecture.html">Architecture</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="#v0.3.0">Latest v0.3.0</a>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </nav>
+  <div class="mobile-drawer" id="mobile-drawer" hidden>
+    <a href="index.html">Home</a>
+    <a href="features.html">Features</a>
+    <a href="personalities.html">Personalities</a>
+    <a href="downloads.html" aria-current="page">Downloads</a>
+    <a href="docs.html">Docs</a>
+    <a href="architecture.html">Architecture</a>
+    <a href="about.html">About</a>
+  </div>
+
+  <main id="main">
+    <header class="page-header">
+      <div class="container">
+        <div class="breadcrumb"><a href="index.html">Home</a> / Downloads</div>
+        <h1>Downloads</h1>
+        <p>All three published BuddyOS releases with direct links to every verified GitHub Releases installer, SHA-256 checksums, and third-party notices.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:0.55rem;margin-top:1.25rem;">
+          <a class="btn btn-primary btn-sm" href="#v0.3.0">v0.3.0 (Latest)</a>
+          <a class="btn btn-secondary btn-sm" href="#v0.2.0">v0.2.0</a>
+          <a class="btn btn-secondary btn-sm" href="#v0.1.0">v0.1.0</a>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases" target="_blank" rel="noopener noreferrer">All GitHub Releases ↗</a>
+        </div>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="container">
+        <div class="callout callout-warn" style="margin-bottom:2rem;">
+          <strong>Signing &amp; verification notice:</strong>
+          Windows installers are <strong>unsigned</strong> (SmartScreen may prompt on first run).
+          Linux (<code>.AppImage</code>, <code>.deb</code>) and macOS (<code>.dmg</code>, ad-hoc signed / unsigned) artifacts were built on native GitHub Actions runners and verified for <strong>binary format header &amp; SHA-256 integrity</strong>, but <strong>native runtime execution testing has not been completed</strong> on Linux or macOS. Always verify checksums before installing.
+        </div>
+
+        <!-- v0.3.0 (Latest) -->
+        <section class="release-block" id="v0.3.0">
+          <div class="release-head">
+            <h2>BuddyOS v0.3.0 <span class="tag tag-ok">Latest</span></h2>
+            <span class="mono" style="color:var(--text-muted);font-size:0.8rem;">Tag: v0.3.0 · Commit 80c0be4</span>
+          </div>
+          <div class="release-summary">
+            Removes the proprietary <code>@anthropic-ai/claude-agent-sdk</code> while retaining KenKaiii’s <code>@kenkaiiii/gg-agent@5.109.0</code> and <code>@kenkaiiii/ggcoder@5.109.0</code> (<code>./web</code> and <code>./mcp</code>) via a hardened postinstall patch (<code>scripts/patch-ggcoder.mjs</code>). Smaller installers across every platform.
+          </div>
+          <div class="table-wrap" style="border:0;border-radius:0;">
+            <table>
+              <thead><tr><th>Platform</th><th>Arch</th><th>Format</th><th>Filename</th><th>Size</th><th>SHA-256</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td>Windows</td><td>x64</td><td class="mono">.exe</td><td class="mono">BuddyOS_0.3.0_x64-setup.exe</td><td class="mono">49.09 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">487FDAED…8C70</span><button type="button" class="btn btn-ghost btn-sm" data-copy="487FDAED515B1F8E2EAC57C851F3AEDF1CE0FFCA34F6D479A3E6A74CFFB08C70">Copy</button></div></td>
+                  <td><a class="btn btn-primary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.3.0/BuddyOS_0.3.0_x64-setup.exe">Download</a></td>
+                </tr>
+                <tr>
+                  <td>Linux</td><td>x64</td><td class="mono">.AppImage</td><td class="mono">BuddyOS_0.3.0_amd64.AppImage</td><td class="mono">159.6 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">7ABF8F5C…3665</span><button type="button" class="btn btn-ghost btn-sm" data-copy="7ABF8F5C801B837D65395A89359AE8319F15AD4786FAB52FC1123B5DB86B3665">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.3.0/BuddyOS_0.3.0_amd64.AppImage">Download</a></td>
+                </tr>
+                <tr>
+                  <td>Linux</td><td>x64</td><td class="mono">.deb</td><td class="mono">BuddyOS_0.3.0_amd64.deb</td><td class="mono">82.5 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">6CE286A3…5046</span><button type="button" class="btn btn-ghost btn-sm" data-copy="6CE286A397BE5C93E8A447D4C8990B3C828D89BBEA8F927EC30A77E2B97A5046">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.3.0/BuddyOS_0.3.0_amd64.deb">Download</a></td>
+                </tr>
+                <tr>
+                  <td>macOS</td><td>Apple Silicon</td><td class="mono">.dmg</td><td class="mono">BuddyOS_0.3.0_aarch64.dmg</td><td class="mono">66.2 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">74A3ADCC…63F1</span><button type="button" class="btn btn-ghost btn-sm" data-copy="74A3ADCCE174D9031249687F42CA8543866DE426C3AE3129806FB81BBE7E63F1">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.3.0/BuddyOS_0.3.0_aarch64.dmg">Download</a></td>
+                </tr>
+                <tr>
+                  <td>macOS</td><td>Intel</td><td class="mono">.dmg</td><td class="mono">BuddyOS_0.3.0_x64.dmg</td><td class="mono">68.5 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">CA65C67E…E864</span><button type="button" class="btn btn-ghost btn-sm" data-copy="CA65C67E7AF0E47E21A94C26CEDD57B03941B8E737F1A36187CEE5D62879E864">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.3.0/BuddyOS_0.3.0_x64.dmg">Download</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="release-foot">
+            <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.3.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.3.0/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/tag/v0.3.0" target="_blank" rel="noopener noreferrer">Release page ↗</a>
+          </div>
+        </section>
+
+        <!-- v0.2.0 -->
+        <section class="release-block" id="v0.2.0">
+          <div class="release-head">
+            <h2>BuddyOS v0.2.0</h2>
+            <span class="mono" style="color:var(--text-muted);font-size:0.8rem;">Tag: v0.2.0 · Commit c246b28</span>
+          </div>
+          <div class="release-summary">
+            Adds FRIDAY and ULTRON LED notch visuals, batched 16 KB tool-history pruning, lazy tool-schema catalog loading, tray updates, settings UI improvements, and retired model migration.
+          </div>
+          <div class="table-wrap" style="border:0;border-radius:0;">
+            <table>
+              <thead><tr><th>Platform</th><th>Arch</th><th>Format</th><th>Filename</th><th>Size</th><th>SHA-256</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td>Windows</td><td>x64</td><td class="mono">.exe</td><td class="mono">BuddyOS_0.2.0_x64-setup.exe</td><td class="mono">50.14 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">E6E54E2D…1A79</span><button type="button" class="btn btn-ghost btn-sm" data-copy="E6E54E2D9C5A2E01BDF3D4DB1AAF026F4D79A41C2C4FC6FDBA974D1FF9811A79">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.2.0/BuddyOS_0.2.0_x64-setup.exe">Download</a></td>
+                </tr>
+                <tr>
+                  <td>Linux</td><td>x64</td><td class="mono">.AppImage</td><td class="mono">BuddyOS_0.2.0_amd64.AppImage</td><td class="mono">160.7 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">15628893…D991</span><button type="button" class="btn btn-ghost btn-sm" data-copy="1562889370A627B1041048E5C2291A16B8F6D2292C00CED5424E92BB242E9D91">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.2.0/BuddyOS_0.2.0_amd64.AppImage">Download</a></td>
+                </tr>
+                <tr>
+                  <td>Linux</td><td>x64</td><td class="mono">.deb</td><td class="mono">BuddyOS_0.2.0_amd64.deb</td><td class="mono">83.8 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">E0CF1D51…6503</span><button type="button" class="btn btn-ghost btn-sm" data-copy="E0CF1D51F11119EE142FA564C67C9C0786ECA0FD6C85EB84B20E619BB34E6503">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.2.0/BuddyOS_0.2.0_amd64.deb">Download</a></td>
+                </tr>
+                <tr>
+                  <td>macOS</td><td>Apple Silicon</td><td class="mono">.dmg</td><td class="mono">BuddyOS_0.2.0_aarch64.dmg</td><td class="mono">67.6 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">D16AF914…126C</span><button type="button" class="btn btn-ghost btn-sm" data-copy="D16AF914EA1F5CB5304AD8B45035EE5CFD9040859E44C4E499C6ABF418B0126C">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.2.0/BuddyOS_0.2.0_aarch64.dmg">Download</a></td>
+                </tr>
+                <tr>
+                  <td>macOS</td><td>Intel</td><td class="mono">.dmg</td><td class="mono">BuddyOS_0.2.0_x64.dmg</td><td class="mono">69.9 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">5CF82D96…26BE</span><button type="button" class="btn btn-ghost btn-sm" data-copy="5CF82D96D30C27C457DC89C60236FC594445A4FF62BB7434EAC4DC1D6EB826BE">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.2.0/BuddyOS_0.2.0_x64.dmg">Download</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="release-foot">
+            <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.2.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.2.0/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">Release page ↗</a>
+          </div>
+        </section>
+
+        <!-- v0.1.0 -->
+        <section class="release-block" id="v0.1.0">
+          <div class="release-head">
+            <h2>BuddyOS v0.1.0</h2>
+            <span class="mono" style="color:var(--text-muted);font-size:0.8rem;">Tag: v0.1.0 · Commit 8a1763c</span>
+          </div>
+          <div class="release-summary">
+            Initial BuddyOS release with three personalities (JARVIS, FRIDAY, ULTRON), personality-specific wake phrases, independent double-clap activation, SQLite + FTS5 workspaces, CLI, IPC, and BuddyOS Doctor.
+          </div>
+          <div class="table-wrap" style="border:0;border-radius:0;">
+            <table>
+              <thead><tr><th>Platform</th><th>Arch</th><th>Format</th><th>Filename</th><th>Size</th><th>SHA-256</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td>Windows</td><td>x64</td><td class="mono">.exe</td><td class="mono">BuddyOS_0.1.0_x64-setup.exe</td><td class="mono">50.14 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">301A2B18…3EE8</span><button type="button" class="btn btn-ghost btn-sm" data-copy="301A2B189BCBF1D533FEA3832AF1A1CD54F6C467653355AE4535A622763D3EE8">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.1.0/BuddyOS_0.1.0_x64-setup.exe">Download</a></td>
+                </tr>
+                <tr>
+                  <td>Linux</td><td>x64</td><td class="mono">.AppImage</td><td class="mono">BuddyOS_0.1.0_amd64.AppImage</td><td class="mono">160.7 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">A72448E2…229D</span><button type="button" class="btn btn-ghost btn-sm" data-copy="A72448E28932549834435101AC9E01B502D16DB969664B4EEF71BE45E37D229D">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.1.0/BuddyOS_0.1.0_amd64.AppImage">Download</a></td>
+                </tr>
+                <tr>
+                  <td>Linux</td><td>x64</td><td class="mono">.deb</td><td class="mono">BuddyOS_0.1.0_amd64.deb</td><td class="mono">83.8 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">15AC32C1…04E7</span><button type="button" class="btn btn-ghost btn-sm" data-copy="15AC32C1FFD0378537AA4BAF51B53D5FF1B1387CFFC56FE3FB776B267CA204E7">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.1.0/BuddyOS_0.1.0_amd64.deb">Download</a></td>
+                </tr>
+                <tr>
+                  <td>macOS</td><td>Apple Silicon</td><td class="mono">.dmg</td><td class="mono">BuddyOS_0.1.0_aarch64.dmg</td><td class="mono">67.6 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">534EBCE0…E69B</span><button type="button" class="btn btn-ghost btn-sm" data-copy="534EBCE024CF8C75672682341C78F4AE685E8D4A861A9478FA79DA8C78ABE69B">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.1.0/BuddyOS_0.1.0_aarch64.dmg">Download</a></td>
+                </tr>
+                <tr>
+                  <td>macOS</td><td>Intel</td><td class="mono">.dmg</td><td class="mono">BuddyOS_0.1.0_x64.dmg</td><td class="mono">69.8 MiB</td>
+                  <td><div class="hash-cell"><span class="hash-short">391D4C96…23ED</span><button type="button" class="btn btn-ghost btn-sm" data-copy="391D4C9632719AC696E240702A0E6C7BEB57328B9B2B1DC840681A36B30923ED">Copy</button></div></td>
+                  <td><a class="btn btn-secondary btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.1.0/BuddyOS_0.1.0_x64.dmg">Download</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="release-foot">
+            <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.1.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/download/v0.1.0/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">Release page ↗</a>
+          </div>
+        </section>
+
+        <!-- Install instructions -->
+        <h2 style="margin-top:3rem;">Installation &amp; checksum verification</h2>
+        <div class="grid-3">
+          <div class="panel">
+            <h3>Windows (x64)</h3>
+            <p>Unsigned NSIS installer. SmartScreen may prompt — select <strong>More info → Run anyway</strong>. User data under <code>%USERPROFILE%\BuddyOS\Data</code> is preserved across upgrades.</p>
+            <pre><code>Get-FileHash .\BuddyOS_0.3.0_x64-setup.exe -Algorithm SHA256</code></pre>
+          </div>
+          <div class="panel">
+            <h3>Linux (x64)</h3>
+            <p>Verify checksum before running the AppImage or installing the Debian package.</p>
+            <pre><code>sha256sum BuddyOS_0.3.0_amd64.*
+chmod +x BuddyOS_0.3.0_amd64.AppImage
+sudo apt install ./BuddyOS_0.3.0_amd64.deb</code></pre>
+          </div>
+          <div class="panel">
+            <h3>macOS (arm64 / x64)</h3>
+            <p>Ad-hoc signed DMG. On first launch right-click → <strong>Open</strong> or allow under System Settings → Privacy &amp; Security.</p>
+            <pre><code>shasum -a 256 BuddyOS_0.3.0_*.dmg</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand" style="margin-bottom:0.65rem;"><img src="assets/buddyos-icon.png" width="20" height="20" alt="" /><span>BuddyOS</span></div>
+          <p style="margin:0;max-width:34ch;">Local-first AI desktop assistant under AGPL-3.0. Built upon <a href="https://github.com/KenKaiii/Roamies" target="_blank" rel="noopener noreferrer">Roamies</a> and the <a href="https://github.com/KenKaiii/gg-framework" target="_blank" rel="noopener noreferrer">GG Framework</a> by KenKaiii.</p>
+        </div>
+        <div><h4>Product</h4><ul><li><a href="features.html">Features</a></li><li><a href="personalities.html">Personalities</a></li><li><a href="downloads.html">Downloads</a></li><li><a href="architecture.html">Architecture</a></li></ul></div>
+        <div><h4>Resources</h4><ul><li><a href="docs.html">Documentation</a></li><li><a href="about.html">About &amp; License</a></li><li><a href="https://github.com/rboost-pro/BuddyOS/blob/master/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">Third-Party Notices</a></li></ul></div>
+        <div><h4>Community</h4><ul><li><a href="https://github.com/rboost-pro/BuddyOS" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/rboost-pro/BuddyOS/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/rboost-pro/BuddyOS/issues" target="_blank" rel="noopener noreferrer">Issues</a></li></ul></div>
+      </div>
+      <div class="footer-bottom"><span>© BuddyOS contributors · AGPL-3.0</span><span class="mono">Latest stable: v0.3.0</span></div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

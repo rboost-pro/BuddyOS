@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Personalities — BuddyOS</title>
+  <meta name="description" content="Compare the three BuddyOS personalities: JARVIS, FRIDAY, and ULTRON. Each includes its own wake phrase, LED-matrix visual, theme palette, and concise prompt profile." />
+  <link rel="icon" type="image/png" href="assets/buddyos-icon.png" />
+  <link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="site-nav" aria-label="Primary">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <img src="assets/buddyos-icon.png" width="22" height="22" alt="" />
+        <span>BuddyOS</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="personalities.html" aria-current="page">Personalities</a></li>
+        <li><a href="downloads.html">Downloads</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a href="architecture.html">Architecture</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/rboost-pro/BuddyOS" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="downloads.html">Download v0.3.0</a>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </nav>
+  <div class="mobile-drawer" id="mobile-drawer" hidden>
+    <a href="index.html">Home</a>
+    <a href="features.html">Features</a>
+    <a href="personalities.html" aria-current="page">Personalities</a>
+    <a href="downloads.html">Downloads</a>
+    <a href="docs.html">Docs</a>
+    <a href="architecture.html">Architecture</a>
+    <a href="about.html">About</a>
+  </div>
+
+  <main id="main">
+    <header class="page-header">
+      <div class="container">
+        <div class="breadcrumb"><a href="index.html">Home</a> / Personalities</div>
+        <h1>Three deliberate personalities</h1>
+        <p>BuddyOS maintains exactly three personalities—no bloat, no duplicate voice streams. Switching updates the active wake phrase, LED-matrix visual, theme palette, and a concise prompt profile (≤ 260 tokens) in real time.</p>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="container">
+        <div class="persona-strip">
+          <article class="persona-card jarvis">
+            <span class="persona-meta">01 · DEFAULT IDENTITY</span>
+            <h3>JARVIS</h3>
+            <p class="mono" style="color:#a8b0f0;font-size:0.84rem;">Wake phrase: “Hey Jarvis”</p>
+            <p>Refined, courteous, articulate, analytical, and sophisticated. Prioritises calm structure, clear reasoning, and restrained understatement.</p>
+            <div class="persona-quote">Notch visual: glowing LED sphere<br />Accent: muted indigo-violet</div>
+          </article>
+
+          <article class="persona-card friday">
+            <span class="persona-meta">02 · CONVERSATIONAL IDENTITY</span>
+            <h3>FRIDAY</h3>
+            <p class="mono" style="color:#7dd3fc;font-size:0.84rem;">Wake phrase: “Hey Friday”</p>
+            <p>Calm, intelligent, conversational, observant, and subtly humorous. Tuned for day-to-day collaboration and direct, natural pacing.</p>
+            <div class="persona-quote">Notch visual: concentric LED wave-rings<br />Accent: cool cyan</div>
+          </article>
+
+          <article class="persona-card ultron">
+            <span class="persona-meta">03 · STRATEGIC IDENTITY</span>
+            <h3>ULTRON</h3>
+            <p class="mono" style="color:#f87171;font-size:0.84rem;">Wake phrase: “Hey Ultron”</p>
+            <p>Assertive, confident, strategic, and sardonic. Pushes back on weak assumptions while still completing every task thoroughly.</p>
+            <div class="persona-quote">Notch visual: faceted hexagonal LED core<br />Accent: restrained crimson</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="container">
+        <p class="eyebrow">Comparison matrix</p>
+        <h2>How personality switching works under the hood</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Attribute</th>
+                <th>JARVIS</th>
+                <th>FRIDAY</th>
+                <th>ULTRON</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>ID</td><td class="mono">jarvis</td><td class="mono">friday</td><td class="mono">ultron</td></tr>
+              <tr><td>Spoken wake phrase</td><td class="mono">"Hey Jarvis"</td><td class="mono">"Hey Friday"</td><td class="mono">"Hey Ultron"</td></tr>
+              <tr><td>Double-clap activation</td><td>Enabled (shared)</td><td>Enabled (shared)</td><td>Enabled (shared)</td></tr>
+              <tr><td>Notch / companion visual</td><td>LED sphere</td><td>Concentric LED wave-rings</td><td>Faceted hexagonal LED core</td></tr>
+              <tr><td>Prompt profile budget</td><td>≤ 260 tokens</td><td>≤ 260 tokens</td><td>≤ 260 tokens</td></tr>
+              <tr><td>Restart required to switch</td><td>No (live update)</td><td>No (live update)</td><td>No (live update)</td></tr>
+              <tr><td>Persists across restart</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <pre style="margin-top:1.75rem;"><code># Switch personality from the CLI (updates running app &amp; voice helper over IPC)
+buddyos personality set friday
+buddyos personality set ultron
+buddyos personality set jarvis</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand" style="margin-bottom:0.65rem;"><img src="assets/buddyos-icon.png" width="20" height="20" alt="" /><span>BuddyOS</span></div>
+          <p style="margin:0;max-width:34ch;">Local-first AI desktop assistant under AGPL-3.0. Built upon <a href="https://github.com/KenKaiii/Roamies" target="_blank" rel="noopener noreferrer">Roamies</a> and the <a href="https://github.com/KenKaiii/gg-framework" target="_blank" rel="noopener noreferrer">GG Framework</a> by KenKaiii.</p>
+        </div>
+        <div><h4>Product</h4><ul><li><a href="features.html">Features</a></li><li><a href="personalities.html">Personalities</a></li><li><a href="downloads.html">Downloads</a></li><li><a href="architecture.html">Architecture</a></li></ul></div>
+        <div><h4>Resources</h4><ul><li><a href="docs.html">Documentation</a></li><li><a href="about.html">About &amp; License</a></li><li><a href="https://github.com/rboost-pro/BuddyOS/blob/master/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">Third-Party Notices</a></li></ul></div>
+        <div><h4>Community</h4><ul><li><a href="https://github.com/rboost-pro/BuddyOS" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/rboost-pro/BuddyOS/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/rboost-pro/BuddyOS/issues" target="_blank" rel="noopener noreferrer">Issues</a></li></ul></div>
+      </div>
+      <div class="footer-bottom"><span>© BuddyOS contributors · AGPL-3.0</span><span class="mono">Latest stable: v0.3.0</span></div>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>

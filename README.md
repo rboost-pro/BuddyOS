@@ -64,11 +64,11 @@ Tauri 2 Shell (Rust)
 
 ## Official Website
 
-An atmospheric, zero-dependency interactive 3D product website lives in [`website/`](website/) and deploys via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) once GitHub Pages is enabled (**Settings → Pages → Source: GitHub Actions**).
+A multi-page static product website (**Home**, **Features**, **Personalities**, **Downloads**, **Documentation**, **Architecture**, **About**) lives in [`website/`](website/) and is deployed live at **[https://rboost-pro.github.io/BuddyOS/](https://rboost-pro.github.io/BuddyOS/)** via [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
 
 <p align="center">
-  <img src="docs/website-screenshots/desktop-hero-jarvis.png" width="49%" alt="BuddyOS website — JARVIS core">
-  <img src="docs/website-screenshots/desktop-hero-ultron.png" width="49%" alt="BuddyOS website — ULTRON core">
+  <img src="docs/website-screenshots/home-desktop.png" width="49%" alt="BuddyOS website — Home">
+  <img src="docs/website-screenshots/downloads-desktop.png" width="49%" alt="BuddyOS website — Downloads">
 </p>
 
 ## Release History

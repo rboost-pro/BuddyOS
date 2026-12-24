@@ -6,37 +6,52 @@
       version: '0.3.0',
       tag: 'v0.3.0',
       latest: true,
-      summary: 'SDK-free GG runtime retaining @kenkaiiii/gg-agent@5.109.0 and @kenkaiiii/ggcoder@5.109.0 via hardened patch-ggcoder.mjs. Smaller sidecar and Windows NSIS installer.',
-      windows: {
-        file: 'BuddyOS_0.3.0_x64-setup.exe',
-        size: '51,477,989 bytes (49.09 MiB)',
-        sha256: '487FDAED515B1F8E2EAC57C851F3AEDF1CE0FFCA34F6D479A3E6A74CFFB08C70',
-        verified: true,
-      },
+      summary: 'SDK-free GG runtime retaining @kenkaiiii/gg-agent@5.109.0 and @kenkaiiii/ggcoder@5.109.0 via hardened patch-ggcoder.mjs. Smaller installers across all platforms.',
+      windows: [
+        { label: 'Windows x64 (NSIS)', file: 'BuddyOS_0.3.0_x64-setup.exe', size: '49.09 MiB', sha256: '487FDAED515B1F8E2EAC57C851F3AEDF1CE0FFCA34F6D479A3E6A74CFFB08C70' },
+      ],
+      linux: [
+        { label: 'Linux x64 (AppImage)', file: 'BuddyOS_0.3.0_amd64.AppImage', size: '159.6 MiB', sha256: '7ABF8F5C801B837D65395A89359AE8319F15AD4786FAB52FC1123B5DB86B3665' },
+        { label: 'Linux x64 (.deb)', file: 'BuddyOS_0.3.0_amd64.deb', size: '82.5 MiB', sha256: '6CE286A397BE5C93E8A447D4C8990B3C828D89BBEA8F927EC30A77E2B97A5046' },
+      ],
+      macos: [
+        { label: 'macOS Apple Silicon (arm64)', file: 'BuddyOS_0.3.0_aarch64.dmg', size: '66.2 MiB', sha256: '74A3ADCCE174D9031249687F42CA8543866DE426C3AE3129806FB81BBE7E63F1' },
+        { label: 'macOS Intel (x64)', file: 'BuddyOS_0.3.0_x64.dmg', size: '68.5 MiB', sha256: 'CA65C67E7AF0E47E21A94C26CEDD57B03941B8E737F1A36187CEE5D62879E864' },
+      ],
     },
     {
       version: '0.2.0',
       tag: 'v0.2.0',
       latest: false,
       summary: 'FRIDAY and ULTRON LED notch visuals, batched 16 KB chat history pruning, lazy tool-schema catalog, tray updates, and retired model migration.',
-      windows: {
-        file: 'BuddyOS_0.2.0_x64-setup.exe',
-        size: '52,571,623 bytes (50.14 MiB)',
-        sha256: 'E6E54E2D9C5A2E01BDF3D4DB1AAF026F4D79A41C2C4FC6FDBA974D1FF9811A79',
-        verified: true,
-      },
+      windows: [
+        { label: 'Windows x64 (NSIS)', file: 'BuddyOS_0.2.0_x64-setup.exe', size: '50.14 MiB', sha256: 'E6E54E2D9C5A2E01BDF3D4DB1AAF026F4D79A41C2C4FC6FDBA974D1FF9811A79' },
+      ],
+      linux: [
+        { label: 'Linux x64 (AppImage)', file: 'BuddyOS_0.2.0_amd64.AppImage', size: '160.7 MiB', sha256: '1562889370A627B1041048E5C2291A16B8F6D2292C00CED5424E92BB242E9D91' },
+        { label: 'Linux x64 (.deb)', file: 'BuddyOS_0.2.0_amd64.deb', size: '83.8 MiB', sha256: 'E0CF1D51F11119EE142FA564C67C9C0786ECA0FD6C85EB84B20E619BB34E6503' },
+      ],
+      macos: [
+        { label: 'macOS Apple Silicon (arm64)', file: 'BuddyOS_0.2.0_aarch64.dmg', size: '67.6 MiB', sha256: 'D16AF914EA1F5CB5304AD8B45035EE5CFD9040859E44C4E499C6ABF418B0126C' },
+        { label: 'macOS Intel (x64)', file: 'BuddyOS_0.2.0_x64.dmg', size: '69.9 MiB', sha256: '5CF82D96D30C27C457DC89C60236FC594445A4FF62BB7434EAC4DC1D6EB826BE' },
+      ],
     },
     {
       version: '0.1.0',
       tag: 'v0.1.0',
       latest: false,
       summary: 'Initial release: JARVIS, FRIDAY, and ULTRON personalities, personality-specific wake words, independent double-clap activation, SQLite+FTS5 workspaces, CLI, IPC, and Doctor.',
-      windows: {
-        file: 'BuddyOS_0.1.0_x64-setup.exe',
-        size: '52,571,407 bytes (50.14 MiB)',
-        sha256: '301A2B189BCBF1D533FEA3832AF1A1CD54F6C467653355AE4535A622763D3EE8',
-        verified: true,
-      },
+      windows: [
+        { label: 'Windows x64 (NSIS)', file: 'BuddyOS_0.1.0_x64-setup.exe', size: '50.14 MiB', sha256: '301A2B189BCBF1D533FEA3832AF1A1CD54F6C467653355AE4535A622763D3EE8' },
+      ],
+      linux: [
+        { label: 'Linux x64 (AppImage)', file: 'BuddyOS_0.1.0_amd64.AppImage', size: '160.7 MiB', sha256: 'A72448E28932549834435101AC9E01B502D16DB969664B4EEF71BE45E37D229D' },
+        { label: 'Linux x64 (.deb)', file: 'BuddyOS_0.1.0_amd64.deb', size: '83.8 MiB', sha256: '15AC32C1FFD0378537AA4BAF51B53D5FF1B1387CFFC56FE3FB776B267CA204E7' },
+      ],
+      macos: [
+        { label: 'macOS Apple Silicon (arm64)', file: 'BuddyOS_0.1.0_aarch64.dmg', size: '67.6 MiB', sha256: '534EBCE024CF8C75672682341C78F4AE685E8D4A861A9478FA79DA8C78ABE69B' },
+        { label: 'macOS Intel (x64)', file: 'BuddyOS_0.1.0_x64.dmg', size: '69.8 MiB', sha256: '391D4C9632719AC696E240702A0E6C7BEB57328B9B2B1DC840681A36B30923ED' },
+      ],
     },
   ];
 
@@ -78,66 +93,49 @@
     });
 
     const r = RELEASES.find((x) => x.tag === activeVer) || RELEASES[0];
-    if (activeOs === 'windows') {
-      dlPanel.innerHTML = `
-        <div class="dl-head">
-          <div>
-            <h3>BuddyOS ${r.tag} — Windows x64 (NSIS)</h3>
-            <p>${r.summary}</p>
-          </div>
-          <span class="dl-badge mono">SHA-256 VERIFIED LOCALLY</span>
+    const items = r[activeOs] || [];
+    const osTitles = { windows: 'Windows x64 (NSIS)', linux: 'Linux x86_64 (AppImage & .deb)', macos: 'macOS (Apple Silicon & Intel DMG)' };
+    const osNotes = {
+      windows: 'Unsigned NSIS installer — if SmartScreen prompts, choose More info → Run anyway.',
+      linux: 'Binary header (ELF / DEB) and SHA-256 verified. Native Linux execution testing not yet completed.',
+      macos: 'Ad-hoc signed DMG (unsigned). Binary header (UDIF/koly) and SHA-256 verified; native macOS execution testing not yet completed.',
+    };
+
+    dlPanel.innerHTML = `
+      <div class="dl-head">
+        <div>
+          <h3>BuddyOS ${r.tag} — ${osTitles[activeOs]}</h3>
+          <p>${r.summary}</p>
+          <p class="mono" style="font-size:0.75rem;margin-top:0.45rem;color:var(--dim);">${osNotes[activeOs]}</p>
         </div>
+        <span class="dl-badge mono">PUBLISHED · SHA-256 VERIFIED</span>
+      </div>
+      ${items.map((item, idx) => `
         <div class="dl-hash-row mono">
-          <span>${r.windows.file} · ${r.windows.size}</span>
-          <code>${r.windows.sha256}</code>
-          <button type="button" class="btn btn-line btn-sm" id="copy-sha">Copy SHA-256</button>
+          <strong style="color:var(--text);">${item.label}</strong>
+          <span>${item.file} · ${item.size}</span>
+          <code>${item.sha256}</code>
+          <button type="button" class="btn btn-line btn-sm" data-copy-sha="${item.sha256}">Copy SHA-256</button>
+          <a class="btn ${idx === 0 ? 'btn-solid' : 'btn-line'} btn-sm" href="${REPO}/releases/download/${r.tag}/${item.file}" target="_blank" rel="noopener noreferrer">Download ↗</a>
         </div>
-        <div class="dl-actions">
-          <a class="btn btn-solid" href="${REPO}/releases/tag/${r.tag}" target="_blank" rel="noopener noreferrer">View GitHub Release ↗</a>
-          <a class="btn btn-line" href="${REPO}/tree/${r.tag}" target="_blank" rel="noopener noreferrer">Inspect Source Tag</a>
-        </div>
-      `;
-      const copyBtn = document.getElementById('copy-sha');
-      if (copyBtn) {
-        copyBtn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(r.windows.sha256);
-            copyBtn.textContent = 'Copied';
-            setTimeout(() => { copyBtn.textContent = 'Copy SHA-256'; }, 1600);
-          } catch {
-            copyBtn.textContent = 'Select manually';
-          }
-        });
-      }
-    } else if (activeOs === 'linux') {
-      dlPanel.innerHTML = `
-        <div class="dl-head">
-          <div>
-            <h3>BuddyOS ${r.tag} — Linux x86_64 (AppImage / .deb)</h3>
-            <p>Native Ubuntu 24.04 build pipeline is configured in <code>cross-platform-release.yml</code> with an ephemeral <code>linux-overlay</code> patch for historical tags. No Linux installer is published yet.</p>
-          </div>
-          <span class="dl-badge pending mono">PENDING CI RUNNER</span>
-        </div>
-        <div class="dl-actions">
-          <a class="btn btn-line" href="${REPO}/blob/master/.github/workflows/cross-platform-release.yml" target="_blank" rel="noopener noreferrer">View Build Workflow ↗</a>
-          <a class="btn btn-ghost" href="${REPO}/tree/${r.tag}" target="_blank" rel="noopener noreferrer">Inspect Source Tag</a>
-        </div>
-      `;
-    } else {
-      dlPanel.innerHTML = `
-        <div class="dl-head">
-          <div>
-            <h3>BuddyOS ${r.tag} — macOS (DMG, unsigned)</h3>
-            <p>Native macOS build workflow targets both Apple Silicon (<code>aarch64-apple-darwin</code>) and Intel (<code>x86_64-apple-darwin</code>) with ad-hoc signing until Apple Developer ID secrets are configured. No macOS DMG is published yet.</p>
-          </div>
-          <span class="dl-badge pending mono">PENDING CI RUNNER</span>
-        </div>
-        <div class="dl-actions">
-          <a class="btn btn-line" href="${REPO}/blob/master/.github/workflows/cross-platform-release.yml" target="_blank" rel="noopener noreferrer">View Build Workflow ↗</a>
-          <a class="btn btn-ghost" href="${REPO}/tree/${r.tag}" target="_blank" rel="noopener noreferrer">Inspect Source Tag</a>
-        </div>
-      `;
-    }
+      `).join('')}
+      <div class="dl-actions">
+        <a class="btn btn-line" href="${REPO}/releases/tag/${r.tag}" target="_blank" rel="noopener noreferrer">Release Notes &amp; Assets ↗</a>
+        <a class="btn btn-ghost" href="${REPO}/releases/download/${r.tag}/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS.txt</a>
+        <a class="btn btn-ghost" href="${REPO}/tree/${r.tag}" target="_blank" rel="noopener noreferrer">Inspect Source Tag</a>
+      </div>
+    `;
+    dlPanel.querySelectorAll('[data-copy-sha]').forEach((copyBtn) => {
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(copyBtn.dataset.copySha);
+          copyBtn.textContent = 'Copied';
+          setTimeout(() => { copyBtn.textContent = 'Copy SHA-256'; }, 1600);
+        } catch {
+          copyBtn.textContent = 'Select manually';
+        }
+      });
+    });
   }
 
   document.querySelectorAll('[data-os]').forEach((btn) => {

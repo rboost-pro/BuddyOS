@@ -10,8 +10,9 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-6d5dfc.svg?style=for-the-badge" alt="AGPL-3.0 License"></a>
-  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11">
-  <img src="https://img.shields.io/badge/Version-0.3.0-3b82f6?style=for-the-badge" alt="Version 0.3.0">
+  <a href="https://github.com/rboost-pro/BuddyOS/releases/latest"><img src="https://img.shields.io/badge/Release-v0.3.0-3b82f6?style=for-the-badge" alt="Latest Release v0.3.0"></a>
+  <img src="https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-1f2937?style=for-the-badge" alt="Windows, Linux, macOS">
+  <a href="https://rboost-pro.github.io/BuddyOS/"><img src="https://img.shields.io/badge/Website-Live-10b981?style=for-the-badge" alt="BuddyOS Website"></a>
 </p>
 
 BuddyOS is a local-first desktop AI companion built with **Tauri 2** and a lightweight **Node.js sidecar**. It lives in your system tray, responds to typed shortcuts, offline personality-specific wake words (**"Hey Jarvis"**, **"Hey Friday"**, **"Hey Ultron"**), or an independent **double-clap**, keeps memory isolated per project workspace, and works with both local models (Ollama / LM Studio) and cloud API keys.
@@ -57,9 +58,9 @@ Tauri 2 Shell (Rust)
 
 | Platform | Status | Notes |
 | --- | --- | --- |
-| **Windows 10/11 (x64)** | **Supported & built** | NSIS installers available for `v0.1.0`, `v0.2.0`, `v0.3.0` (unsigned; SmartScreen may prompt) |
-| **Linux (x86_64)** | **CI workflow prepared** | Native `ubuntu-24.04` AppImage/`.deb` build pipeline configured in `.github/workflows/cross-platform-release.yml` (not yet verified on live hardware) |
-| **macOS (aarch64 / x86_64)** | **CI workflow prepared** | Native `macos-latest` DMG build pipeline configured in `.github/workflows/cross-platform-release.yml` (unsigned unless Apple signing secrets are configured; not yet verified on live hardware) |
+| **Windows 10/11 (x64)** | **Published & verified** | NSIS installers for `v0.1.0`, `v0.2.0`, `v0.3.0` (unsigned; SmartScreen may prompt) |
+| **Linux (x86_64)** | **Published (header & SHA-256 verified)** | `.AppImage` & `.deb` built on `ubuntu-24.04` for `v0.1.0`–`v0.3.0` *(native execution not tested)* |
+| **macOS (arm64 / x64)** | **Published (header & SHA-256 verified)** | `.dmg` built on `macos-latest` for `v0.1.0`–`v0.3.0` *(ad-hoc signed / unsigned; native execution not tested)* |
 
 ## Official Website
 
@@ -72,23 +73,51 @@ An atmospheric, zero-dependency interactive 3D product website lives in [`websit
 
 ## Release History
 
-| Release | Target Commit | Windows x64 (NSIS) SHA-256 | Linux / macOS |
-| --- | --- | --- | --- |
-| **`v0.3.0`** (Latest) | `80c0be4` | `487FDAED515B1F8E2EAC57C851F3AEDF1CE0FFCA34F6D479A3E6A74CFFB08C70` | Pending CI runner |
-| **`v0.2.0`** | `c246b28` | `E6E54E2D9C5A2E01BDF3D4DB1AAF026F4D79A41C2C4FC6FDBA974D1FF9811A79` | Pending CI runner |
-| **`v0.1.0`** | `8a1763c` | `301A2B189BCBF1D533FEA3832AF1A1CD54F6C467653355AE4535A622763D3EE8` | Pending CI runner |
+| Release | Target Commit | Windows x64 (NSIS) | Linux x64 (AppImage / `.deb`) | macOS (arm64 / x64 DMG) |
+| --- | --- | --- | --- | --- |
+| [**`v0.3.0`**](https://github.com/rboost-pro/BuddyOS/releases/tag/v0.3.0) (Latest) | `80c0be4` | Published & verified | Published (header & SHA-256 verified) | Published (unsigned; header & SHA-256 verified) |
+| [**`v0.2.0`**](https://github.com/rboost-pro/BuddyOS/releases/tag/v0.2.0) | `c246b28` | Published & verified | Published (header & SHA-256 verified) | Published (unsigned; header & SHA-256 verified) |
+| [**`v0.1.0`**](https://github.com/rboost-pro/BuddyOS/releases/tag/v0.1.0) | `8a1763c` | Published & verified | Published (header & SHA-256 verified) | Published (unsigned; header & SHA-256 verified) |
 
 ## Suggested Repository About & Topics
 
 - **Description:** `BuddyOS is a local-first AI desktop assistant featuring three distinct personalities, offline voice activation, project-scoped workspaces, and a lightweight desktop experience.`
 - **Topics:** `ai-assistant`, `desktop-assistant`, `local-first`, `offline-voice`, `tauri`, `rust`, `nodejs`, `voice-assistant`, `productivity`, `open-source`
 
-## Installation (Windows)
+## Installation
 
-1. Download `BuddyOS_0.3.0_x64-setup.exe` from [GitHub Releases](https://github.com/rboost-pro/BuddyOS/releases).
-2. Verify its SHA-256 checksum against `SHA256SUMS.txt` (`487FDAED515B1F8E2EAC57C851F3AEDF1CE0FFCA34F6D479A3E6A74CFFB08C70` for `v0.3.0`).
-3. Run the installer (if Windows SmartScreen prompts because the build is unsigned, choose **More info → Run anyway**).
-4. Launch BuddyOS from the Start menu or system tray. Existing data under `%USERPROFILE%\BuddyOS\Data` (settings, workspaces, sessions, and Parakeet model) is preserved across upgrades.
+Download the latest release (`v0.3.0`) from [GitHub Releases](https://github.com/rboost-pro/BuddyOS/releases/latest) or the [official website](https://rboost-pro.github.io/BuddyOS/).
+
+> **Unsigned-build notice:** Windows installers are unsigned (SmartScreen may prompt) and macOS DMGs use ad-hoc signing (Gatekeeper may warn). Always verify SHA-256 checksums against `SHA256SUMS.txt` before running.
+
+### Windows (10/11, x64)
+1. Download `BuddyOS_0.3.0_x64-setup.exe`.
+2. Verify checksum in PowerShell:
+   ```powershell
+   Get-FileHash .\BuddyOS_0.3.0_x64-setup.exe -Algorithm SHA256
+   ```
+3. Run the installer (if SmartScreen prompts, choose **More info → Run anyway**). Existing data under `%USERPROFILE%\BuddyOS\Data` is preserved across upgrades.
+
+### Linux (x86_64)
+- **AppImage:**
+  ```bash
+  sha256sum BuddyOS_0.3.0_amd64.AppImage
+  chmod +x BuddyOS_0.3.0_amd64.AppImage
+  ./BuddyOS_0.3.0_amd64.AppImage
+  ```
+- **Debian / Ubuntu (`.deb`):**
+  ```bash
+  sha256sum BuddyOS_0.3.0_amd64.deb
+  sudo apt install ./BuddyOS_0.3.0_amd64.deb
+  ```
+
+### macOS (Apple Silicon `aarch64` & Intel `x64`)
+1. Download `BuddyOS_0.3.0_aarch64.dmg` (Apple Silicon) or `BuddyOS_0.3.0_x64.dmg` (Intel).
+2. Verify checksum:
+   ```bash
+   shasum -a 256 BuddyOS_0.3.0_*.dmg
+   ```
+3. Open the `.dmg` and drag **BuddyOS** into **Applications**. On first launch, right-click → **Open** (or allow under **System Settings → Privacy & Security**) because builds are ad-hoc signed.
 
 ## Development & Testing
 

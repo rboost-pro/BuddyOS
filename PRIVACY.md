@@ -1,6 +1,6 @@
 # Privacy
 
-Effective date: 10 November 2026
+Effective date: 25 December 2026
 
 BuddyOS is an open-source desktop app made by an individual developer. This page says, in plain words, what
 data BuddyOS handles and where it goes.
@@ -13,8 +13,7 @@ data BuddyOS handles and where it goes.
 
 ## What leaves your computer, and where it goes
 
-**The AI provider you sign in to** (Anthropic via Claude Code, OpenAI/ChatGPT, or a provider you add with an API
-key) receives:
+**The AI provider you configure** (Anthropic via API key, OpenAI, Google Gemini, OpenRouter, or a local server such as Ollama / LM Studio) receives:
 
 - your messages and the conversation so far
 - a "live state" block: the date and time, your time zone, the name or title of the app and window in front,
@@ -117,4 +116,4 @@ Changes to this notice are made in this file on GitHub, so its history shows wha
 
 ## Questions
 
-Email [ken@kenkais.com](mailto:ken@kenkais.com) or [open an issue](https://github.com/KenKaiii/BuddyOS/issues).
+Email [rudrakshpu8@gmail.com](mailto:rudrakshpu8@gmail.com) or [open an issue](https://github.com/rboost-pro/BuddyOS/issues).
